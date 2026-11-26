@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The Customer Is Always Something</title>
+<style>
+:root{--bg:#04152e;--panel:#0a2547;--panel2:#10356a;--cy:#ffc220;--mg:#5db4ff;--tx:#f2f7ff;--mut:#a9c0e0;--good:#3dffa0;--warn:#ffd23d;--bad:#ff4d6a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:16px;line-height:1.45}
+body{padding:env(safe-area-inset-top) 0 80px}
+#app{max-width:560px;margin:0 auto;padding:12px 14px}
+h1{font-size:24px;margin:6px 0;background:linear-gradient(90deg,#ffc220,#5db4ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:19px;margin:14px 0 6px;color:var(--cy)}
+h3{font-size:16px;margin:10px 0 4px;color:var(--mg)}
+p{margin:6px 0}
+.card{background:var(--panel);border:1px solid #1d4585;border-radius:14px;padding:14px;margin:10px 0}
+.card.glow{border-color:var(--cy);box-shadow:0 0 14px #ffc22033}
+.btn{display:block;width:100%;text-align:left;background:var(--panel2);color:var(--tx);border:1px solid #2a5aa8;border-radius:12px;padding:12px 14px;margin:8px 0;font-size:16px;cursor:pointer}
+.btn:active{transform:scale(.98)}
+.btn.pri{background:#ffc220;color:#04152e;border:none;text-align:center;font-weight:800}
+.btn.sm{display:inline-block;width:auto;padding:8px 12px;font-size:14px;margin:4px 4px 4px 0}
+.btn[disabled]{opacity:.45}
+.btn.good{border-color:var(--good);background:#103a2a}
+.btn.ok{border-color:var(--warn);background:#3a3410}
+.btn.bad{border-color:var(--bad);background:#3a1020}
+.bar{height:12px;background:#031026;border-radius:8px;overflow:hidden;border:1px solid #1d4585}
+.bar>i{display:block;height:100%;transition:width .5s}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mut)}
+.nav{position:fixed;left:0;right:0;bottom:0;background:#031026f2;border-top:2px solid #0071ce;display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+.nav button{flex:1;background:none;border:none;color:var(--mut);padding:12px 2px;font-size:12px}
+.nav button.on{color:var(--cy)}
+.nav b{display:block;font-size:20px}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:20px;border:1px solid var(--cy);color:var(--cy);margin-right:4px}
+.tag.m{border-color:var(--mg);color:var(--mg)}
+.cust{display:flex;gap:10px;align-items:flex-start}
+.cust .av{font-size:38px;line-height:1}
+.bubble{background:var(--panel2);border-radius:4px 14px 14px 14px;padding:10px 12px;flex:1}
+.coach{background:#0b2d57;border-left:3px solid var(--cy);padding:8px 10px;border-radius:6px;margin:8px 0;font-size:15px}
+.react{background:#14305a;border-left:3px solid var(--mg);padding:8px 10px;border-radius:6px;margin:8px 0;font-size:15px}
+.stars{font-size:28px;letter-spacing:4px;color:var(--warn)}
+.small{font-size:13px;color:var(--mut)}
+.lock{opacity:.5}
+.pill{display:inline-block;background:#031026;border:1px solid #1d4585;border-radius:20px;padding:3px 10px;font-size:12px;margin:2px}
+textarea{width:100%;background:#031026;color:var(--tx);border:1px solid #2a5aa8;border-radius:10px;padding:10px;font-size:16px;min-height:70px}
+.shake{animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.pop{animation:pp .4s}
+@keyframes pp{0%{transform:scale(.8);opacity:0}100%{transform:scale(1);opacity:1}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="nav" id="nav"></div>
+<script>
+const DATA={lessons:[],scen:[],cards:[]};
+const BR=[
+{id:'calm',n:'Calm Core',e:'🧘',d:'Control your own tone, body, and reactions under fire.'},
+{id:'emp',n:'Tactical Empathy',e:'💞',d:'Label emotions, listen actively, make people feel heard.'},
+{id:'lang',n:'De-escalation Language',e:'🗣️',d:'The exact words that cool things down, and the ones that ignite them.'},
+{id:'pers',n:'Ethical Persuasion',e:'🧲',d:'Choices, framing, reciprocity, and spotting manipulation.'},
+{id:'bound',n:'Boundaries & Policy',e:'🛡️',d:'Say no gracefully, hold the line, offer alternatives.'},
+{id:'read',n:'Reading People',e:'👁️',d:'Voice, body language, and what is really going on.'},
+{id:'safe',n:'Safety & Escalation',e:'🚨',d:'When to hand off, disengage, document, and protect yourself.'}
+];
+const RANKS=[[0,'Trainee'],[70,'Floor Associate'],[200,'Service Associate'],[420,'Service Specialist'],[720,'Senior Specialist'],[1100,'Team Lead'],[1600,'Service Manager'],[2200,'Customer Service Legend']];
+
+const L=(id,b,t,body)=>DATA.lessons.push({id,b,t,body});
+/* ===== CALM CORE ===== */
+L('c1','calm','Why angry people are not really angry at you',`<p>When a customer yells, the anger is almost never about you. It is about a delay, a cost, a surprise, or a bad day that landed on your counter. You are simply the nearest person with a name tag.</p><h3>The 3-part reframe</h3><p><b>1. Name it silently:</b> "This is frustration, not a verdict on me."<br><b>2. Find the unmet need:</b> What do they want? Time, money, respect, certainty, or to be heard?<br><b>3. Pick a role:</b> You are the calm problem-solver, not the target.</p><div class="coach">Your goal is not to win the conversation. It is to get both of you to a solution with your dignity intact.</div>`);
+L('c2','calm','The 6-second reset: breathing and body',`<p>Anger is contagious, but so is calm. Your body sets the pace for the whole interaction.</p><h3>Quick reset</h3><p>• <b>Exhale longer than you inhale</b> (in 4, out 6). A long exhale tells your nervous system to settle.<br>• <b>Drop your shoulders</b> and unclench your jaw and hands.<br>• <b>Plant your feet</b>. Stillness reads as confidence.<br>• <b>Slow your speech by about 10%</b> and lower your pitch slightly. Customers unconsciously match you.</p><h3>Between customers</h3><p>Shake out your hands, take one real breath, and mentally close the last conversation. Do not carry the last rude customer into the next kind one.</p>`);
+L('c3','calm','Controlling your face and your tone',`<p>People read your face and voice before they process your words. A perfect phrase delivered with a sigh and an eye-roll fails.</p><h3>The tone checklist</h3><p>• Neutral-to-warm face, relaxed brow<br>• Eye contact in short, soft bursts (not staring)<br>• Even pace, no sarcasm, no sing-song fake cheer<br>• End sentences with a flat or slightly downward tone, which sounds steady. An upward tone sounds uncertain or defensive.</p><div class="coach">Test: if someone filmed you, would the video look like a calm professional or someone barely holding it together?</div>`);
+L('c4','calm','Do not take it personally (without going numb)',`<p>The goal is not to stop caring. It is to separate <b>empathy</b> (understanding their feelings) from <b>absorption</b> (taking them on).</p><h3>Tools</h3><p>• <b>The glass wall:</b> picture a clear pane between you and the anger. You can see it and respond to it, but it does not reach you.<br>• <b>The third-person view:</b> "Here is a person having a hard moment, and here is me helping."<br>• <b>The 24-hour rule:</b> if it still bothers you tomorrow, learn one thing from it. If not, let it go.</p>`);
+L('c5','calm','Recovering after a brutal customer',`<p>Great service pros do not feel nothing. They recover fast.</p><h3>Recovery routine</h3><p>1. <b>Physical reset</b>: water, a walk, shake out your arms.<br>2. <b>Name it</b>: "That was hard, and I handled it."<br>3. <b>Debrief once</b>: tell a trusted coworker briefly, not on loop.<br>4. <b>Extract one lesson</b>: What worked? What would I try next time?<br>5. <b>Reset your face and posture</b> before the next customer.</p><p class="small">Repeated abuse is not something to just absorb. See the Safety branch for when to escalate and document.</p>`);
+/* ===== EMPATHY ===== */
+L('e1','emp','Feeling heard is the real product',`<p>Most conflict does not end when a problem is fixed. It ends when the person feels understood. Often the feeling comes first, and the fix is easy after that.</p><h3>The order that works</h3><p><b>Acknowledge → Understand → Act.</b> Skipping the first step is why "I can fix that" sometimes makes people angrier.</p><div class="coach">"I understand" is overused and can sound fake. Show it by describing what you understood.</div>`);
+L('e2','emp','Labeling emotions',`<p>Naming a person's feeling calms the emotional part of the brain. Use soft, tentative phrasing so you are not telling them how they feel.</p><h3>Templates</h3><p>• "It sounds like you're frustrated about the wait."<br>• "It seems like this is really stressful with the holiday coming."<br>• "I'm hearing that you were told one thing and found another."<br>• "That must feel pretty unfair."</p><h3>Rules</h3><p>• Use <i>sounds like / seems like / I'm hearing</i><br>• Say it once, then pause and let them respond<br>• If you are wrong, they will correct you, which still gets the truth out</p>`);
+L('e3','emp','Active listening that is not fake',`<p>Listening is a skill with parts.</p><p>• <b>Stop what you are doing</b> and face them.<br>• <b>Let them finish.</b> Do not interrupt to fix, correct, or defend.<br>• <b>Reflect back</b> the key facts: "So you ordered on the 3rd, it showed delivered, and nothing arrived?"<br>• <b>Ask one open question</b>: "What would a good outcome look like for you?"<br>• <b>Use silence.</b> A two-second pause invites the rest of the story.</p>`);
+L('e4','emp','Sympathy vs empathy vs performance',`<p><b>Sympathy:</b> "Poor you." <b>Empathy:</b> "I can see why that would be upsetting." <b>Performance:</b> "Oh my gosh, I am SO sorry, that is TERRIBLE" while clearly not meaning it.</p><p>People detect performance instantly. Keep it proportionate and specific. A small true statement beats a big fake one.</p><h3>Specific beats generic</h3><p>Generic: "Sorry for the inconvenience."<br>Specific: "I'm sorry you drove here twice for this."</p>`);
+L('e5','emp','Empathy with difficult emotions: grief, fear, shame, loneliness',`<p>Some customers are not angry. They are struggling, and the complaint is a doorway.</p><p>• <b>Grief:</b> slow down, lower your voice, do not rush or minimize.<br>• <b>Fear (money, safety, health):</b> give clear next steps and certainty where you can.<br>• <b>Shame (cannot afford, confused by tech):</b> protect their dignity. Never make them say it out loud. Offer options privately and normally.<br>• <b>Loneliness:</b> a kind, brief connection matters. Set a gentle time boundary without making them feel dismissed.</p>`);
+/* ===== LANGUAGE ===== */
+L('l1','lang','Words that calm vs words that ignite',`<h3>Words that ignite</h3><p>"Calm down" · "That's not our fault" · "You need to..." · "Policy says..." · "Actually..." · "As I already said..." · "Honestly" · "No problem" (when they apologized for a real problem)</p><h3>Words that cool</h3><p>"Let's figure this out." · "Here's what I can do." · "I can see why." · "Thanks for telling me." · "You're right to bring this up." · "Let me make sure I have this right."</p><div class="coach">Replace "you need to" with "what will help is." Replace "I can't" with "here's what I can do."</div>`);
+L('l2','lang','The A.C.T. de-escalation formula',`<p>A reliable structure under pressure:</p><p><b>A: Acknowledge</b> the feeling or the fact.<br><b>C: Clarify</b> what happened or what they want (briefly).<br><b>T: Take action</b> or offer clear options and next steps.</p><p><i>Example:</i> "I can hear how frustrating this is (A). Let me make sure I have it right: you were charged twice? (C). I'm going to pull up your receipt now and fix this today (T)."</p>`);
+L('l3','lang','Apologies that work',`<p>A good apology has four parts: <b>1) Say sorry specifically. 2) Own what you can. 3) Say what you will do. 4) Do not over-explain.</b></p><p>• "I'm sorry the line was that long."<br>• "I'm sorry you were told the wrong thing. That is on us."<br>• "I'm sorry. Here's what I'm going to do."</p><h3>Avoid</h3><p>"I'm sorry <i>but</i>..." (cancels the apology) · "I'm sorry you feel that way" (blames them) · Apologizing for things that are not true or not yours to own</p>`);
+L('l4','lang','Tone shifts: fast vs slow, formal vs friendly',`<p>Match energy at the start, then lead it down.</p><p>• A rushed customer wants short, efficient sentences.<br>• A confused customer wants slow, simple steps.<br>• An angry customer needs a calm, steady voice that is slightly slower and quieter than theirs.<br>• A chatty customer needs warmth plus a gentle steer back.</p><p>This is called <b>pacing and leading</b>.</p>`);
+L('l5','lang','Phone, chat, and email versions',`<p><b>Phone:</b> no visual cues, so use verbal nods ("mm-hm," "I see") and narrate what you are doing ("I'm pulling that up now").<br><b>Chat:</b> fast, short, no all-caps, no sarcasm. Emojis only if they use them.<br><b>Email:</b> open with the specific problem, state your action, give a timeframe, close warm and brief. Read it as if you were angry before sending.</p>`);
+/* ===== PERSUASION ===== */
+L('p1','pers','Ethical persuasion vs manipulation',`<p><b>Persuasion</b> helps someone reach a good decision in their own interest. <b>Manipulation</b> hides information, creates false pressure, or exploits emotions to get what you want at their expense.</p><h3>The test</h3><p>1. Would I be comfortable if they saw exactly what I was doing?<br>2. Does it leave them better off?<br>3. Are the facts true?</p><p>If any answer is no, do not do it. Beyond ethics, manipulation backfires: customers remember how it felt.</p>`);
+L('p2','pers','Choices and the feeling of control',`<p>Angry people feel powerless. Giving a <b>small, real choice</b> restores control.</p><p>• "Would you prefer a refund to your card or a store credit?"<br>• "I can check the other store or order it for home delivery. Which works better?"<br>• "Do you want me to walk you through it, or send you the steps?"</p><p>Offer 2 to 3 options. More creates paralysis. Never offer an option you cannot deliver.</p>`);
+L('p3','pers','Framing: say it the helpful way',`<p>The same truth can be framed to help or to hurt.</p><p>"We're out of stock" → "We get more Thursday, and I can reserve one for you."<br>"You missed the deadline" → "The window closed on the 10th. Here is what's still possible."<br>"That's not covered" → "That part isn't covered, but this option is."</p><p>Framing is honest when it stays true and points toward what is possible.</p>`);
+L('p4','pers','Reciprocity and small gestures',`<p>People feel inclined to return kindness. A small, genuine gift of effort often de-escalates more than a big discount.</p><p>• Walk them to the item instead of pointing<br>• Do the extra phone call for them<br>• Say "Let me take care of that while you're here"<br>• Offer a small, authorized goodwill gesture <i>only if</i> your role allows it</p><div class="coach">Do not promise what you cannot give. Under-promise, over-deliver.</div>`);
+L('p5','pers','Spotting manipulation used on you',`<p>Common customer tactics:</p><p>• <b>Threats</b> ("I'll post this online," "I'll get you fired")<br>• <b>Fake authority</b> ("I know the owner")<br>• <b>False urgency</b> ("I need this NOW")<br>• <b>Guilt</b> ("A good employee would...")<br>• <b>Comparison</b> ("The other store always does it")<br>• <b>Foot in the door</b> (small ask, then bigger)</p><h3>The response</h3><p>Stay calm, do not reward the tactic, and return to what is possible: "I hear that. What I can do is..." Your answer should be the same whether they are polite or aggressive. Consistency is fairness.</p>`);
+/* ===== BOUNDARIES ===== */
+L('b1','bound','Saying no without starting a fight',`<p>Use the <b>Yes-sandwich</b> carefully: a warm start, a clear no, then a real alternative.</p><p>"I wish I could do that one. I'm not able to refund it past 90 days. What I can do is..."</p><h3>The three parts</h3><p>• Empathize briefly<br>• Say the no clearly and kindly. Do not hide it in hedging.<br>• Offer the best available alternative</p>`);
+L('b2','bound','Explaining policy so it does not sound like a wall',`<p>Policy is often a shield, and customers hear it as "I do not care."</p><p>Do: explain the <b>reason</b> in one sentence ("This keeps prices fair for everyone" / "This protects against fraud").<br>Do not: recite rules, say "it's company policy" as a full answer, or blame the unseen "they."</p><p>Then immediately move to what you can do.</p>`);
+L('b3','bound','The broken record technique',`<p>When a customer keeps pushing on something you cannot change, repeat your position calmly with slightly different words. Do not argue, do not get louder, and do not add new reasons that invite debate.</p><p>"I understand. I'm not able to do that. What I can offer is X."<br>"I hear you. That's not something I can change. I can do X."</p><p>After 2 to 3 rounds, offer to bring a manager, and stay calm.</p>`);
+L('b4','bound','When to bend, when to hold',`<p>Good judgment beats rigid rule-following and also beats bending everything.</p><p><b>Bend when:</b> the cost is small, the customer is truly in good standing, the error was ours, and your role clearly allows it.<br><b>Hold when:</b> it breaks safety, legal, or fraud rules, it sets an unfair precedent, or it is being demanded with abuse.</p><div class="coach">Reward polite problem-solving with flexibility. Do not reward abuse with exceptions, or you teach everyone that abuse works.</div>`);
+L('b5','bound','Protecting your time and your dignity',`<p>You can be warm and still set limits.</p><p>• Long talkers: "I'd love to keep chatting, I just need to get to the next customer."<br>• Insults: "I'm happy to help, but I'm not going to be spoken to that way."<br>• Repeated demands: "I've told you what I can do. If you'd like to speak to a manager, I'll get one."</p><p>State the limit, state the consequence or alternative, then follow through.</p>`);
+/* ===== READING PEOPLE ===== */
+L('r1','read','Reading body language and voice',`<p>Clues are patterns, not proof. Look for clusters.</p><p><b>Rising anger:</b> clenched jaw, pointing, louder or sharper speech, fast breathing, leaning in.<br><b>Anxiety:</b> fidgeting, scanning, rushing, repeating questions.<br><b>Sadness or overwhelm:</b> slow speech, eye avoidance, sighing, long pauses.<br><b>Confidence or calm:</b> steady pace, open posture.</p><p>Treat observations as questions, not conclusions.</p>`);
+L('r2','read','Listening for the real problem under the stated problem',`<p>The complaint is often a symptom.</p><p>"Your prices are insane" → money stress.<br>"Nobody here helps anyone" → they have been ignored too many times today.<br>"This is the third time!" → they feel unheard and unreliable service has cost them time.</p><p>Ask: "What's the most important thing for you here?" Often the answer is different from the original complaint.</p>`);
+L('r3','read','The customer types (and why types are only a starting point)',`<p>Helpful starting lenses:</p><p>• <b>Screamer:</b> needs to vent, then needs a plan<br>• <b>Manager-demander:</b> wants authority and recognition<br>• <b>Coupon lawyer:</b> wants fairness and certainty<br>• <b>Panic shopper:</b> time pressure and fear of failing someone<br>• <b>Chatterbox:</b> wants connection<br>• <b>Scammer:</b> wants a loophole</p><p>Never lock into a type. People change mid-conversation. Stay curious.</p>`);
+L('r4','read','Spotting scams and pressure plays',`<p>Warning signs: story keeps changing, urgency with no paperwork, refusal to show ID or receipts, requests to bypass the system, claims of special permission, pressure to act alone or quickly.</p><p>Do not accuse. Calmly rely on process: "To handle this I need X. If you don't have it, here's what we can do." Honest customers can usually meet a reasonable process. Scammers tend to escalate or walk away.</p>`);
+L('r5','read','Special situations: kids, language barriers, disability, age',`<p>• <b>Kids melting down:</b> support the parent, not the scene. "That's a hard moment, take your time."<br>• <b>Language barriers:</b> speak slowly, use plain words, gesture, write numbers, use a translation tool if available. Never raise your volume.<br>• <b>Disability:</b> ask "How can I best help?" and do not assume. Speak to the person, not the companion.<br>• <b>Older customers:</b> respect and patience, not condescension. Offer help and let them choose.</p>`);
+/* ===== SAFETY ===== */
+L('s1','safe','The escalation ladder',`<p>Know your steps before you need them.</p><p>1. <b>Solve it yourself</b> if you can, with a calm, clear offer.<br>2. <b>Offer a manager</b> if you have hit a wall or they ask.<br>3. <b>Bring a coworker</b> if you feel uneasy or it is getting loud.<br>4. <b>Disengage</b> if abuse continues. State it and step back.<br>5. <b>Call security / authorities</b> for threats, harassment, or danger.</p>`);
+L('s2','safe','Warning signs of real danger',`<p>Take seriously: direct threats, intimidating closeness, blocking exits, destroying property, following you, or any mention of weapons or harming someone.</p><p>You do not owe anyone endless patience. Your safety comes first. Create distance, keep a clear exit, use a calm voice, and get help from security or a manager right away.</p>`);
+L('s3','safe','How to hand off a customer well',`<p>A handoff done badly makes the customer repeat everything and feel dismissed.</p><p>1. Tell the customer you are bringing someone who can help.<br>2. Brief the manager <b>in front of or within earshot</b> of the customer in 3 sentences: who, what happened, what they want.<br>3. Stay close and say you will check back.</p><p>"Maria, this is Mr. Lee. He was charged twice on one order. I've confirmed it, and he'd like it corrected today."</p>`);
+L('s4','safe','Documenting incidents',`<p>If it might matter later, write it down.</p><p>• Date, time, location<br>• Who was involved (names or descriptions)<br>• What was said and done, in plain facts, not opinions<br>• Witnesses<br>• What you did and who you told</p><p>Facts protect you, the customer, and the company. Write it as soon as you can while it is fresh.</p>`);
+L('s5','safe','Self-protection and recovery',`<p>• Know your exits and where help is.<br>• Do not touch or physically block anyone.<br>• Do not argue with a person who is escalating physically. Create distance.<br>• Report every threat, even if it feels minor.<br>• After a scary or abusive incident, take a real break and talk to someone. Recovery is part of the job, not a weakness.</p>`);
+
+/* ===== EXTRA LESSONS ===== */
+L('c6','calm','Calm under holiday pressure',`<p>Holidays stack stress: crowds, deadlines, high stakes, tired staff. Customers are not just shopping, they are trying to make something special happen.</p><p>• <b>Expect it.</b> Mentally rehearse the worst moments before your shift.<br>• <b>Eat, drink, and sit when you can.</b> A depleted body loses patience first.<br>• <b>Shrink the problem:</b> one customer, one task, one breath at a time.<br>• <b>Use humor gently</b> with the team, never at a customer's expense.</p>`);
+L('c7','calm','Handling your own mistakes without spiraling',`<p>Everyone errs. Spiraling makes the next error likelier.</p><p>1. <b>Say it plainly:</b> "That was my mistake."<br>2. <b>Fix what you can immediately.</b><br>3. <b>Skip the self-attack.</b> "I'm terrible at this" helps nobody.<br>4. <b>Note the lesson</b> and move on.</p>`);
+L('c8','calm','Building resilience over months',`<p>Resilience is trained, not inherited.</p><p>• Sleep, food, and movement protect your patience.<br>• Keep a "wins" list: customers you helped and thank-yous.<br>• Talk to peers who understand the job.<br>• Take real days off.<br>• Know when stress has become too much, and ask for help.</p>`);
+L('e6','emp','Empathy with different personalities',`<p>People express feelings differently.</p><p>• <b>Talkers</b> want to be heard in full.<br>• <b>Quiet types</b> want gentle, low-pressure invitations.<br>• <b>Analytical types</b> want facts and logic before feelings.<br>• <b>Driven types</b> want efficiency and results.</p><p>Adapt your delivery, not your honesty.</p>`);
+L('e7','emp','Empathy without promising too much',`<p>Empathy is not agreement, and it is not a promise.</p><p>Say: "I can see why you'd feel that way." Not: "You're totally right and we'll fix everything." Promise only what you can deliver.</p>`);
+L('e8','emp','The power of the name and the small detail',`<p>Using a person's name (naturally, not constantly) and referencing a specific detail they shared ("your daughter's party") makes them feel individually seen.</p><p>Keep it sincere. Over-using names sounds like a script.</p>`);
+L('l6','lang','Questions that open people up',`<p>Closed questions get yes/no. Open questions get stories.</p><p>• "What happened?"<br>• "What would a good outcome look like?"<br>• "What's most important to you right now?"<br>• "Is there anything else I should know?"</p><p>Avoid "Why" when it sounds like blame. Use "What led to...?" instead.</p>`);
+L('l7','lang','Silence as a tool',`<p>After you ask a question or make an offer, pause. Two to four seconds of silence invites a considered response and prevents rambling or talking over people.</p><p>Do not fill every gap. Calm silence reads as confidence.</p>`);
+L('l8','lang','Closing the conversation well',`<p>End with: <b>what we did, what happens next, and an offer.</b></p><p>"We've started the refund, you'll see it in 3 to 5 days, and my name is Sam if you need anything else."</p><p>A strong close prevents repeat contacts and leaves a warm last impression.</p>`);
+L('p6','pers','The principle of honesty first',`<p>Persuasion that depends on hiding something eventually collapses. Disclose downsides, give accurate timelines, and admit uncertainty.</p><p>People forgive "I don't know, let me find out" far more than they forgive a false answer.</p>`);
+L('p7','pers','Social proof and authority, used honestly',`<p>"Many customers in your situation choose X" is fine <i>if true</i>. Citing a real expert or official guideline is fine. Making up claims or pressure is not.</p><p>Test: could you show the evidence if asked?</p>`);
+L('p8','pers','Persuading someone who is already angry',`<p>Do not try to persuade an angry person. First de-escalate, then problem-solve, then (if appropriate) suggest options.</p><p>Order matters: <b>calm, clarify, choices.</b> People cannot weigh options while flooded with anger.</p>`);
+L('b6','bound','The kind no: scripts for common situations',`<p>• Refund beyond window: "I wish I could. That window is firm. Here's what I can do."<br>• Out of stock: "We're out. I can check other stores or order it for you."<br>• Policy exception: "I can't approve that, but I'll ask my manager."<br>• Abuse: "I'll help, but not like this."</p>`);
+L('b7','bound','Consistency and fairness',`<p>Treat similar cases similarly. Customers notice and talk. If you bend for one person who yells and not for one who is polite, you teach everyone that yelling pays.</p><p>Use judgment, but be able to explain it.</p>`);
+L('b8','bound','When the customer is right and the policy is wrong',`<p>Sometimes policies create bad outcomes. Do not blame the customer, and do not secretly break the rule. Escalate, document, and advocate: "This seems unfair. I'm going to raise it with my manager."</p><p>Good employees improve policies by reporting the pattern.</p>`);
+L('r6','read','Reading cultural and personal differences',`<p>Eye contact, personal space, volume, and directness vary by culture and personality. Do not assume rudeness. Observe, ask politely, and adapt.</p><p>When unsure, use warm, simple language and offer choices.</p>`);
+L('r7','read','The first ten seconds',`<p>Most of what you need to know about a customer's state is visible in the first ten seconds: pace, expression, grip, voice.</p><p>Greet, observe, and then decide: fast and efficient? Gentle and slow? Firm and clear?</p>`);
+L('r8','read','Noticing your own bias',`<p>We all form snap judgments. Notice them and slow down. Treat each person as an individual, and give equal quality of service to everyone.</p><p>Ask yourself: "Would I treat this person the same if they were dressed or spoke differently?"</p>`);
+L('s6','safe','Working with security and managers',`<p>Build relationships before emergencies. Know your store's code words, call buttons, and who responds.</p><p>When you ask for help, give: <b>where, who, what's happening, and whether anyone is in danger.</b></p>`);
+L('s7','safe','Legal and privacy basics',`<p>Do not share other customers' personal information. Do not make promises on legal matters. Do not physically restrain anyone. If a situation could involve legal liability, document facts and let management handle it.</p>`);
+L('s8','safe','Caring for your team',`<p>The best service culture protects its people. Check on coworkers after hard incidents, share what worked, and speak up if a customer is repeatedly abusive. Your safety and dignity matter as much as anyone's satisfaction.</p>`);
+
+const SC=(id,b,r,t,n,e,a,h,m,s,l,c)=>DATA.scen.push({id,b,r,t,n,e,a,h,m,s,l,c});
+/* ================= CALM CORE ================= */
+SC("c01","calm",0,"The Long Line Eruption","Mr. Davis","😤","The Screamer","He is late for his kid's pickup and the line made it worse. The anger is really about time pressure and fear of being late.",20,[
+["THIS LINE IS RIDICULOUS! Do you people even care that we're standing here for twenty minutes?!",[
+["Take a slow breath, lower your voice, and say: “You're right, that's a long wait, and I'm sorry. Let me get you taken care of.”",2,"He pauses. “Yeah. Okay. Thank you. I just have to pick up my kid.”","You stayed steady, owned the real fact (long wait), and moved toward action. Calm is contagious."],
+["Say loudly: “Sir, I need you to calm down.”",0,"“DON'T tell me to calm down! Get me a manager!”","“Calm down” almost always escalates. It sounds like you're dismissing the feeling instead of addressing the cause."],
+["Say: “We're doing the best we can, there's only so many of us.”",1,"“Well, your best isn't good enough.”","True, but it sounds defensive. Defending the system makes it about you vs them."]]],
+["I have to be somewhere in fifteen minutes. Can you just do this fast?",[
+["“Absolutely. Let's get this done. What's the one thing you need?”",2,"“Just this return. Thank you.”","You gave certainty and narrowed the problem. Speed and clarity calm time-pressured people."],
+["“I'll go as fast as I can, but I have to follow all the steps.”",1,"“Fine. Just hurry.”","Honest, but the steps talk adds friction. Lead with what you CAN do quickly."],
+["“Everyone's in a hurry, sir. You'll have to wait your turn.”",0,"He glares and mutters about complaining to corporate.","True but cold. Pointing out everyone else's situation invalidates his."]]]
+],"When someone is stressed about time, give them certainty and speed, not explanations. Your calm sets the temperature.",["You're right, that's a long wait, and I'm sorry. Let me get you taken care of.","Acknowledge the real fact, take ownership, then act. Avoids 'calm down'."]);
+SC("c02","calm",0,"The Sarcastic Remark","Ms. Patel","😒","The Sarcastic Shopper","She is embarrassed that her coupon failed and covers it with sarcasm. Sarcasm is usually armor.",35,[
+["Oh wonderful. Another system that doesn't work. Great job, really.",[
+["Smile slightly and say evenly: “Let me take a look at what happened with that coupon.”",2,"She softens. “It keeps saying it's expired but it's not.”","You ignored the bait and addressed the real problem. Sarcasm needs an audience to work."],
+["Respond sarcastically: “Yeah, we're really proud of it.”",0,"She rolls her eyes. “Wow. Real professional.”","Matching sarcasm escalates. You lose the professional high ground."],
+["Say stiffly: “There's no need for that tone, ma'am.”",1,"“I'm just saying it doesn't work.”","Tone-policing can be valid, but it shifts focus to behavior before solving the problem."]]],
+["It's literally valid through Friday. I printed it.",[
+["“Thanks for showing me. Let me check the date and the code. I'll figure this out with you.”",2,"She relaxes a little. “Okay, thank you.”","Specific, collaborative language ('with you') turns opposition into teamwork."],
+["“The system says it's expired, so I can't take it.”",0,"“So that's it? You just don't care?”","Quoting the system as a final word sounds like a wall."],
+["“Maybe the printout is old. Do you have a newer one?”",1,"“Why would I need a newer one?”","Possibly useful, but it sounds like you're doubting her before checking."]]]
+],"Sarcasm is a signal, not an attack. Do not match it. Stay warm and curious, and go straight to the problem.",["Thanks for showing me. Let me check that, and I'll figure this out with you.","Collaborative language ('with you') shifts someone from opponent to teammate."]);
+SC("c03","calm",1,"Three Customers at Once","Multiple Customers","😵","The Rush","Everyone wants you now. The real challenge is regulating your own stress and giving each person a signal that you see them.",30,[
+["(A phone is ringing, one customer waves a receipt, another says: “Excuse me? EXCUSE ME?”)",[
+["Pause, breathe, make eye contact with each: “I see you. I'll be right with you, one at a time.”",2,"They nod. The tension drops a notch.","Acknowledging everyone buys you patience. People tolerate waiting when they feel seen."],
+["Start helping the loudest person immediately.",0,"The others grow angrier. One walks off.","Rewarding the loudest teaches everyone to be loud, and silent customers feel invisible."],
+["Rush through the first customer to get to the others.",1,"Mistakes happen and you're even more stressed.","Speed without calm creates errors. Triage and tell people what to expect."]]],
+["I only have one quick thing! Can't you just help me now?",[
+["“I'll be with you in about two minutes. If it's really quick, I can take a look right after this person.”",2,"“Okay. Two minutes is fine.”","You gave a specific time. Specific beats vague, and builds trust."],
+["“You'll have to wait like everyone else.”",0,"“Unbelievable.” He leaves.","Comparison to others feels like a slap, even when true."],
+["“Just a moment.”",1,"He waits, annoyed, not knowing how long.","'Just a moment' is vague. Give a real estimate."]]]
+],"Triage calmly: acknowledge everyone, give time estimates, and serve in order. Your pacing keeps the crowd steady.",["I see you. I'll be right with you, one at a time.","Quick, warm acknowledgment buys patience from a crowd."]);
+SC("c04","calm",2,"Personal Insult","Mr. Kessler","😡","The Insulter","He feels powerless about a denied claim and aims it at you personally. Separating the insult from the issue is the skill.",15,[
+["You're an idiot. Do you even understand English? I said I want my money back!",[
+["Stay level: “I want to help you, and I'm going to. I'm not going to be spoken to that way. Let's solve it together.”",2,"He's quiet a beat. “Fine. I'm just frustrated.”","A calm boundary plus an offer to help. You kept dignity and kept the door open."],
+["Snap back: “Don't talk to me like that.”",0,"“Or what?” He gets louder.","Reactive defensiveness hands him control and escalates."],
+["Ignore the insult and keep going as if nothing happened.",1,"He keeps escalating, assuming it's acceptable.","Pretending nothing happened can invite more. A calm boundary matters."]]],
+["Okay. I want my money back. This product was garbage.",[
+["“Thank you. Tell me what happened, and I'll see what I can do.”",2,"He explains. You learn the item broke on day two.","Thanking him for resetting and asking an open question yields information you can use."],
+["“Do you have a receipt?”",1,"“Yes, of course I have a receipt.” He's annoyed but gives it.","Necessary, but jumping straight to procedure without listening risks re-escalation."],
+["“I don't think it's our fault, sir.”",0,"“Of course you don't!”","Blame talk restarts the fight."]]]
+],"You can be firm and kind at once. A calm boundary stops abuse without starting a war.",["I want to help you, and I'm going to. I'm not going to be spoken to that way.","Sets a boundary and keeps the offer of help on the table."]);
+SC("c05","calm",3,"Your Own Bad Day","Mrs. Greene","😐","The Everyday Customer","You are exhausted and short with a normal customer. Your tone just cost you a regular. The skill is noticing and repairing.",60,[
+["(She asks a simple question and you notice you answered sharply. She flinches.)",[
+["Pause, soften, and say: “I'm sorry, that came out sharper than I meant. Let me start again.”",2,"She smiles. “Oh, no worries. Long day?”","A quick, genuine repair rebuilds trust fast. Admitting a slip is a strength."],
+["Say nothing and hope she doesn't notice.",0,"She leaves with a bad feeling and tells friends.","Unrepaired tone damages trust."],
+["Say: “It's been a really bad day.”",1,"She nods awkwardly, uncomfortable.","True, but it shifts the burden to her. Repair, then help."]]],
+["Okay, thank you. I just need to return this sweater.",[
+["Use a warm tone: “Of course, let me get that taken care of. Do you have your receipt?”",2,"The interaction ends smoothly and she thanks you.","You reset your voice and posture. Small choices matter."],
+["Process it silently with a flat expression.",1,"She says thanks, but the warmth is gone.","Functional, but tone is a big part of the experience."],
+["Sigh and say: “Sure, whatever you need.”",0,"She frowns. “Never mind. I'll shop elsewhere.”","The sigh and 'whatever' signaled irritation."]]]
+],"Your tone is your product. Notice it, repair it quickly, and reset your body between customers.",["I'm sorry, that came out sharper than I meant. Let me start again.","A fast, sincere repair works better than excuses."]);
+SC("c06","calm",5,"The Marathon Complaint","Mr. Okafor","🙄","The Repeat Complainer","He has been circling the same issue for 40 minutes. The skill is staying calm, and staying useful, when patience is thin.",25,[
+["For the fourth time, your website said this was in stock. FOUR TIMES I've said it!",[
+["“You have, and I'm sorry it's taken this long. Let me summarize what I understand and what I'm going to do.”",2,"He exhales. “Okay. Go ahead.”","A summary shows you've been listening, and prevents a fifth loop. It also gives you control of the conversation structure."],
+["“I know, you've said that.”",0,"“Then why haven't you fixed it?!”","Sounds irritated and blaming."],
+["“Let me ask my manager.”",1,"He agrees but is wary.","Sometimes appropriate, but premature before summarizing."]]],
+["Fine. So what are you going to do?",[
+["Give a clear plan: “I'll do X now, Y by tomorrow, and I'll call you at 3 to confirm.”",2,"“That's what I wanted. Thank you.”","A clear plan with times ends loops."],
+["“I'll do what I can.”",0,"“What does that mean?”","Vague promises restart the conflict."],
+["“I'll try to get it sorted soon.”",1,"“Soon when?”","Better than nothing, but 'soon' is not a plan."]]]
+],"With a long-running complaint, summarize, then commit to a specific plan with times.",["Let me summarize what I understand and what I'm going to do.","Ends loops and shows you were listening."]);
+/* ================= TACTICAL EMPATHY ================= */
+SC("e01","emp",0,"The Wrong Item","Ms. Alvarez","😞","The Disappointed Shopper","She is not angry. She is disappointed and embarrassed about an expensive mistake. Labeling the feeling opens her up.",45,[
+["I bought this for my daughter's birthday and it's the wrong size. I'm so annoyed with myself.",[
+["“It sounds like you really wanted this to be perfect for her. Let's fix it.”",2,"“I did. Thank you. Can we exchange it?”","Labeling the feeling (wanting it perfect) builds rapport fast."],
+["“Oh, that happens all the time. It's no big deal.”",1,"“I guess.” She looks a bit deflated.","Meant to comfort, but it minimized her feelings."],
+["“Do you have the receipt?”",0,"She sighs. “Yes. Here.”","Jumping to procedure skipped the human moment."]]],
+["I just don't want to ruin her day.",[
+["“We have time. Let's find the right size together. If it isn't here, I'll check other options.”",2,"She smiles. “Thank you so much.”","Reassurance with a plan reduces fear."],
+["“I'm sure she'll like it anyway.”",0,"“No, I want it to fit.”","Dismissing the actual concern."],
+["“Let's see what we have.”",1,"She nods, uncertain.","Fine, but did not address her emotional need."]]]
+],"Label the feeling behind the words before you fix the problem.",["It sounds like you really wanted this to be perfect. Let's fix it.","A simple feeling label builds trust within seconds."]);
+SC("e02","emp",0,"Waiting on Hold, Then In Person","Ms. Brooks","😤","The Betrayed Customer","She waited an hour on the phone, was cut off, and came in. The anger is about wasted time and feeling ignored.",20,[
+["I called FOUR times. Got hung up on. Now I have to take my lunch break to come in here!",[
+["“That sounds exhausting. Losing your lunch hour for this on top of the calls is not okay. Let me take care of it.”",2,"“Thank you. Finally someone acknowledges it.”","You acknowledged the specific cost (time, lunch), not just the general frustration."],
+["“I'm sorry for the inconvenience.”",0,"“Inconvenience? That's it?”","Generic apologies feel scripted."],
+["“Our phone system has been having problems.”",1,"“That's not my problem.”","True but explaining before acknowledging."]]],
+["I just want this refund issue fixed. Today.",[
+["“Let's get it done now. I'll walk through it with you step by step.”",2,"She relaxes. “Okay.”","Commit to action in the moment."],
+["“I'll do my best, but sometimes it takes a few days.”",1,"“A few DAYS?”","Honest, but delivered too soon without a plan or options."],
+["“Refunds go through a different department.”",0,"“Of course they do.”","Handing off without ownership sounds dismissive."]]]
+],"Name the specific cost they paid (time, effort, money). Specific empathy beats generic apologies.",["Losing your lunch hour for this is not okay. Let me take care of it.","Naming the specific cost shows you truly heard them."]);
+SC("e03","emp",1,"The Overwhelmed Parent","Mr. Bennett","😓","The Overwhelmed","His toddler is melting down and he is on the edge. He needs help, patience, and dignity.",40,[
+["(He's holding a screaming toddler and a full basket, voice shaking.) I just need to check out. I'm sorry, I'm sorry.",[
+["Say warmly: “No apology needed. Take your time. You're doing great. I've got you.”",2,"His shoulders drop. “Thank you.”","Normalizing and offering practical help preserves his dignity."],
+["“Sir, could you please keep your child quiet?”",0,"He flushes and leaves the basket.","Never make a struggling parent feel judged."],
+["Process quickly and say nothing.",1,"He mutters thanks, still stressed.","Efficient, but missed a chance to ease the moment."]]],
+["I think I forgot my wallet in the car...",[
+["“Totally fine. I can hold your things, and you can grab it. No rush.”",2,"“Really? Thank you. You're a lifesaver.”","Practical flexibility is the best empathy."],
+["“Well, you'll have to go get it.”",1,"He groans, juggling the toddler.","Correct but unhelpful. Offer to hold items."],
+["“We can't hold items, sir.”",0,"“Seriously?”","Rule recited without checking whether you could help."]]]
+],"When someone is overwhelmed, reduce their load: slow down, normalize, and offer practical help.",["No apology needed. Take your time. I've got you.","Normalizing a hard moment protects dignity."]);
+SC("e04","emp",2,"Grief at the Counter","Mrs. Whitaker","🥀","The Grieving Customer","She is canceling her late husband's subscription and breaks down. The task is secondary to compassion.",55,[
+["I need to cancel my husband's account... he passed last month. I'm sorry, I didn't think I'd cry.",[
+["Slow down, soften your voice: “I'm so sorry for your loss. Please, take all the time you need.”",2,"She nods, grateful. “Thank you.”","Slow pace and plain words. You do not need to fix grief, only make space."],
+["“Okay, I'll need a death certificate for that.”",0,"She goes pale. “Right now?”","Procedure is required, but never lead with it."],
+["“I'm sorry. It's okay, he's in a better place.”",1,"She smiles weakly, but it rings hollow.","Well-meant, but platitudes can feel dismissive. Stay simple."]]],
+["What do I need to do to close it?",[
+["“I'll handle as much as I can for you. Here's what we need, and I'll walk you through it so you don't have to remember it all.”",2,"“Thank you. That's a relief.”","Reducing her burden is the kindest option."],
+["“Fill out these forms and send them back.”",0,"She stares at the pile, overwhelmed.","Handing a grieving person paperwork without help is cruel by accident."],
+["“I can give you a checklist.”",1,"“Okay.” She takes it quietly.","Helpful, but add personal offer to walk through it."]]]
+],"With grief, slow down, speak simply, and take as much of the burden as you can.",["I'm so sorry for your loss. Take all the time you need.","Simple, sincere, unhurried."]);
+SC("e05","emp",3,"The Lonely Talker","Mr. Hendricks","🙂","The Chatterbox","He is lonely and every interaction is a chance to talk. Kindness and a gentle boundary are both needed.",65,[
+["...and then my late wife said, oh, I remember when we first came here in 1982...",[
+["Listen for a moment, nod, then say: “That's a lovely memory. I wish I could hear more, I have a few customers waiting. Is there something I can help you find today?”",2,"“Oh sure, sorry, yes. I just need batteries.”","You honored the connection, then gently steered. Both kindness and boundary."],
+["Interrupt: “Sir, I'm really busy.”",0,"He looks hurt and fades away.","Direct but cold. A softer version would respect both of you."],
+["Let him talk for 15 minutes.",1,"He's happy, but a line forms and others grow angry.","Kind to him, unkind to everyone else. Balance matters."]]],
+["Oh, sorry. I know you're busy. I just like talking to you.",[
+["“I like talking to you too. Come say hi next time, and I'll have a minute.”",2,"He beams. “I will. Thank you.”","A warm door open with a realistic boundary."],
+["“It's fine.”",1,"He nods but feels like a burden.","Okay, but flat."],
+["“You really should talk to someone else.”",0,"He looks crushed and leaves.","Sounds like rejection."]]]
+],"Be kind and honest about your time. People need both connection and clear boundaries.",["That's a lovely memory. I have a few customers waiting. What can I help you find today?","Warm acknowledgment plus gentle redirect."]);
+SC("e06","emp",5,"Shame at the Register","Ms. Ortiz","😔","The Embarrassed Shopper","Her card was declined and she is humiliated with people behind her. Protect her dignity.",35,[
+["(Quietly) Um... could you try it again? Maybe it didn't swipe right.",[
+["Lower your voice: “Of course. Let me try again.” (Try it, then, if declined, say) “Looks like it isn't going through. Let's work this out. Do you want to set a few items aside?”",2,"She nods gratefully. “Yes, please. Thank you.”","Private voice, no judgment, simple options. Dignity first."],
+["Say loudly: “Ma'am, your card was declined.”",0,"She goes red. People stare.","Never announce a decline."],
+["“Do you have another card?”",1,"“I... no.” She looks away.","Reasonable but still puts her on the spot."]]],
+["I'm sorry. I thought it was fine this month.",[
+["“No apology. It happens to everyone. Let's get what you need most.”",2,"She smiles, eyes wet. “Thank you for being kind.”","Normalizing shame is a powerful kindness."],
+["“It's fine.”",1,"She still looks shaky.","Okay but missed a chance to give a real option."],
+["“Please step aside so I can help the next customer.”",0,"She leaves her items and walks out.","Efficient, but cruel in effect. Offer a private option first."]]]
+],"Protect dignity: lower your voice, avoid announcing problems, and normalize.",["No apology. It happens to everyone. Let's get what you need most.","Normalizes a shameful moment."]);
+
+/* ================= DE-ESCALATION LANGUAGE ================= */
+SC("l01","lang",0,"The Duplicate Charge","Mr. Tran","😠","The Billing Complainer","He was charged twice and wants it fixed now. Use the A.C.T. formula.",25,[
+["You charged me TWICE for the same order! This is theft!",[
+["“I can hear how upsetting that is. Let me look at your order right now and see exactly what happened.”",2,"“Okay. Please do.”","Acknowledge, then take action. You didn't argue about the word 'theft'."],
+["“It's probably just a pending charge, sir.”",1,"“It's not pending. I checked!”","May be true, but it sounds like you're dismissing him before checking."],
+["“We don't steal from customers.”",0,"“Then explain this!”","Defensiveness turns a billing issue into a fight."]]],
+["It's been three days! I need that money back.",[
+["“I understand. If it's a duplicate, I'll start the correction today and tell you exactly when to expect it.”",2,"He eases. “Okay. Thank you.”","A clear commitment with a timeline resolves the anxiety."],
+["“These things take time.”",0,"“Not good enough.”","True, but with no plan it feels like a brush-off."],
+["“I'll see what I can do.”",1,"“That's not an answer.”","Vague phrasing invites more pressure."]]]
+],"ACT: Acknowledge, Clarify, Take action. Say what you will do, and when.",["I can hear how upsetting that is. Let me look at your order right now.","Acknowledge plus immediate action."]);
+SC("l02","lang",0,"I Can't vs Here's What I Can Do","Ms. Rivera","😕","The Policy Collision","She wants to return an item after 60 days. Reframing from 'can't' to 'can' is the lesson.",45,[
+["I want to return this. I know it's been a while, but it never worked right.",[
+["“Thanks for telling me. Our standard window is 30 days, so let me see what options we have for you.”",2,"“Okay, what options?”","Honest about the rule, then immediately points to possibilities."],
+["“No, we can't take that back.”",0,"“That's ridiculous.”","A flat 'no' with no alternatives feels like a wall."],
+["“I'll have to ask my manager. I doubt it'll be approved.”",1,"“Then why bother?”","Setting expectations is good, but pessimism kills goodwill."]]],
+["So can I exchange it or what?",[
+["“Here's what I can do: a store credit at current value, or I can check for a manufacturer's warranty. Which would you prefer?”",2,"“The warranty, please.”","Two real options restore control."],
+["“Maybe. It depends.”",1,"“On what?”","Vague. Be specific."],
+["“Nope, that's not allowed.”",0,"She sighs and walks out.","No alternatives, no goodwill."]]]
+],"Swap 'I can't' for 'here's what I can do.' People accept a limit more easily when they have an option.",["Here's what I can do: option A or option B. Which would you prefer?","Choices restore control after a 'no'."]);
+SC("l03","lang",1,"The Apology That Missed","Mr. Foster","😤","The Wronged Customer","Your store made a real mistake. A bad apology will make it worse.",30,[
+["Your team told me this was ready for pickup. I drove 40 minutes and it wasn't here!",[
+["“I'm sorry. You were told the wrong thing and drove all that way. That's on us. Here's what I'm going to do.”",2,"He sighs. “Okay. What can you do?”","Specific, owns the mistake, moves to action."],
+["“I'm sorry you feel that way.”",0,"“Feel that way?! It's a FACT.”","This phrase blames the customer for their feelings."],
+["“I'm sorry, but the system showed it as ready.”",1,"“So it's the system's fault. Great.”","The 'but' cancels the apology."]]],
+["So what are you going to do about it?",[
+["“I'll have it ready in ten minutes, and I'm adding a goodwill credit for your trip.”",2,"“That's fair. Thank you.”","Fix plus goodwill, within your authority."],
+["“I can check and see.”",1,"“Do that.” He waits, tense.","Fine, but not decisive."],
+["“You can come back tomorrow.”",0,"“Tomorrow?! Are you kidding me?”","Pushes the burden onto him again."]]]
+],"A good apology is specific, owns what is yours, and says what happens next.",["I'm sorry. You were told the wrong thing and drove all that way. That's on us.","Specific ownership beats generic sorry."]);
+SC("l04","lang",2,"Don't Say Calm Down","Ms. Kim","😡","The Escalating Customer","Her anger is climbing. Calm tone and careful word choices matter most.",15,[
+["I'm so sick of this! Every single time something is wrong with my order!",[
+["Lower your voice slightly and slow down: “Every single time. That's frustrating. Tell me what happened this time, and I'll stay with you until it's fixed.”",2,"She breathes. “Okay. It's the third time this month.”","Reflecting her words back shows you heard, and pacing slower leads her down."],
+["“Ma'am, calm down, please.”",0,"“Do NOT tell me to calm down!”","The most reliable way to escalate."],
+["“I'm sure it wasn't that many times.”",0,"“Excuse me?! Are you calling me a liar?”","Contradicting her makes you the enemy."]]],
+["The last two times, nobody even called me back.",[
+["“That should not have happened. I'm going to write down your number and your issue, and I'll personally make sure someone calls you by tomorrow noon.”",2,"“Okay. Thank you.”","A named commitment with a deadline repairs trust."],
+["“I'll pass that along.”",1,"“Pass it along to who?”","Without ownership, it sounds empty."],
+["“I wasn't here then.”",0,"“Oh, so that makes it okay?”","Distancing yourself from the company causes more anger."]]]
+],"Never say 'calm down.' Reflect their words, slow your pace, and make a named commitment.",["Every single time. That's frustrating. Tell me what happened, and I'll stay with you until it's fixed.","Reflecting plus pacing de-escalates."]);
+SC("l05","lang",3,"The Email Landmine","Mr. Chandler","📧","The Written Complainer","His angry email lands in your inbox. Writing well under pressure is a skill.",30,[
+["(His email says: 'Your company is a joke. I want a full refund and an apology, or I'm posting everywhere.') How do you reply?",[
+["Open with the specific problem, own what is yours, state your action and a timeframe, close warmly.",2,"He replies: 'Thanks for the quick response. That works.'","Specific, ownership, action, timeframe, warmth."],
+["Reply fast with a long defensive explanation of policy.",0,"He replies: 'This is exactly why I'm furious.'","Long defensive emails read as excuses."],
+["Send a very short reply: 'Sorry for the inconvenience. We'll look into it.'",1,"He replies: 'That's it?'","Too thin. Add specifics and a timeframe."]]],
+["He sends a second email, still angry but calmer, asking for a call.",[
+["Offer two call times and a direct contact. “I'd like to speak with you directly. Would 2pm or 4pm work?”",2,"He picks 2pm. The call goes well.","A personal call after an escalating email often resolves things quickly."],
+["Continue by email only.",1,"The thread drags on.","Sometimes fine, but when someone asks for a call, say yes."],
+["Ignore the call request and send a form letter.",0,"He posts a harsh review.","Ignoring a direct request is a strong escalation trigger."]]]
+],"In writing: be specific, own your part, state the action and timeframe. Re-read it as if you were angry.",["I'd like to speak with you directly. Would 2pm or 4pm work?","Offering a call with options shows respect and ends email loops."]);
+SC("l06","lang",5,"On the Phone, No Face","Mrs. Delgado","📞","The Phone Caller","Phone calls remove visual cues. Your voice and narration must carry everything.",30,[
+["(Phone) I've been transferred three times and nobody can help me!",[
+["“I'm sorry you've been bounced around. I'll stay with you until we get this handled. Let me get the details so you won't have to repeat them again.”",2,"“Oh thank goodness.”","Owns the transfers, gives a commitment, and reduces the repeating burden."],
+["“I can transfer you to the right department.”",0,"“NO! Not another transfer!”","Another transfer is the exact trigger."],
+["“Let me see what I can find.”",1,"“Okay...” (long silence)","Silence on a call feels like abandonment. Narrate what you're doing."]]],
+["(Silence on the line while you search.)",[
+["Narrate: “I'm pulling up your account now. Thank you for your patience. I see your order, one moment...”",2,"“Okay, thank you.”","Narration fills silence and reassures."],
+["Keep silent until you find it.",0,"“Hello? Are you still there?”","On phones, silence feels like being dropped."],
+["Hum or talk to yourself.",1,"She waits, uncertain.","Better to narrate clearly."]]]
+],"On the phone, narrate your actions and avoid silence. Warmth must be in your voice.",["I'll stay with you until we get this handled. Let me get the details so you won't have to repeat them.","Ends the transfer fear and reduces repetition."]);
+/* ================= ETHICAL PERSUASION ================= */
+SC("p01","pers",0,"Give Them a Choice","Mr. Wallace","😠","The Powerless Customer","His order is delayed. What he really wants is some control over the outcome.",30,[
+["My order is two weeks late and nobody tells me anything. I want to cancel everything!",[
+["“I understand. I can cancel it for a full refund, or I can expedite it with free shipping. Which would you prefer?”",2,"“Hmm. Expedite, as long as it comes Friday.”","Two real options gave him control and moved him from anger to decision."],
+["“I wouldn't cancel. It'll probably arrive soon.”",0,"“Don't tell me what to do!”","Pushing a recommendation before offering a choice feels controlling."],
+["“I'll see what the system shows.”",1,"“Fine. Look.” He folds his arms.","Neutral. Without options he still feels powerless."]]],
+["Can you guarantee Friday?",[
+["“I'll flag it as a priority and I'll confirm the delivery date with you by phone today. If it won't make Friday, I'll tell you immediately.”",2,"“Okay. I'll take that.”","Honest, specific, and proactive. Never overpromise."],
+["“Yes, guaranteed!”",0,"Friday passes and it doesn't arrive. He posts a scathing review.","Never guarantee what you cannot control."],
+["“I can't guarantee anything.”",1,"“Then what's the point?”","Honest but missing a plan."]]]
+],"Offer two or three real choices. People accept outcomes better when they choose them.",["I can do A or B. Which would you prefer?","Choices restore a sense of control."]);
+SC("p02","pers",0,"Reframing the No","Ms. Johnson","😟","The Out-of-Stock Shopper","The item she needs is sold out. Reframing is honest and helpful.",40,[
+["I need this exact model for tomorrow. You're out?! Seriously?",[
+["“It's out here. Let me check two nearby stores and see if we can have one ready by tomorrow.”",2,"“Oh, that would be great.”","You reframed a dead end into a search, with honesty."],
+["“Nope, we're sold out.”",0,"“Wow. So helpful.”","A bare 'no' leaves her stuck."],
+["“You could try online.”",1,"“It won't arrive in time.”","A fine idea, but you didn't check her timeline."]]],
+["Nobody has it? What am I supposed to do?",[
+["“I have a similar model with the same key features. I can show you the differences so you can decide.”",2,"“Okay, let's look.”","Offers a real alternative without pushing."],
+["“That's the only one that exists, I guess.”",0,"She leaves frustrated.","No help, no hope."],
+["“Come back next week.”",1,"“I need it tomorrow!”","You ignored her stated need."]]]
+],"Frame the no around what is possible. Always check the need, then offer real alternatives.",["It's out here. Let me check two nearby stores and see what we can do by tomorrow.","Turns a dead end into action."]);
+SC("p03","pers",1,"Reciprocity: The Small Extra","Mr. Park","😐","The Skeptical Customer","He doubts that you will help. A small extra effort shifts his stance.",45,[
+["I've had bad luck with customer service. I doubt you can do anything.",[
+["“I hear you. Let me earn your trust. Tell me what happened, and I'll do my best.”",2,"He softens. “Okay. Here's what happened.”","Acknowledges his history and invites a fresh start."],
+["“I'm sure it'll be fine.”",1,"“We'll see.”","Reassurance without evidence doesn't land."],
+["“Not all of us are bad.”",0,"“That's what they all say.”","Defensiveness proves his point."]]],
+["(You solve it quickly and could also help with a related question he mentioned earlier.)",[
+["Say: “While we're here, I noticed you mentioned the warranty. Let me check that for you too.”",2,"“Wow. Thank you. I didn't expect that.”","A small, genuine extra builds goodwill."],
+["Finish only what he asked.",1,"“Thanks.” He leaves neutral.","Fine, but no extra goodwill."],
+["Try to sell him an add-on right away.",0,"“Of course. Always a pitch.”","Selling immediately after help can feel manipulative. Wait until trust is solid."]]]
+],"Small, genuine extras create goodwill. Never turn goodwill into a hard sell.",["Let me earn your trust. Tell me what happened, and I'll do my best.","Meets distrust with openness."]);
+SC("p04","pers",2,"Getting a Yes Without Tricks","Mrs. Hughes","😕","The Hesitant Buyer","She is unsure about a protection plan. Ethical persuasion means helping her decide, not pushing.",50,[
+["I don't know if I need the extended warranty. It seems like a waste.",[
+["“It's a fair question. Let me explain what it covers and what it costs, and you can decide if it's worth it for you.”",2,"“Okay, go ahead.”","Honest framing respects her autonomy."],
+["“Most people regret not getting it.”",0,"“Hmm. That sounds like a sales line.”","Vague pressure triggers distrust."],
+["“It's only a little extra.”",1,"“It adds up.”","Minimizing price can feel dismissive."]]],
+["It's pricey for something that might never break.",[
+["“That's true. If you're careful and handle it well, you may never need it. If it's a gift or heavy-use item, it can make sense. What's your usage like?”",2,"“It's for my son's school. Probably heavy use.” She decides on her own.","Honest about both sides. She chose, and she'll feel good about it."],
+["“It's a really good deal, honestly.”",0,"“I'll pass.”","Pressure with no information."],
+["“You can always decide later.”",1,"“Okay.”","Not wrong, but no help in deciding."]]]
+],"Ethical persuasion gives honest information and lets the person decide. Trust beats a one-time sale.",["That's a fair question. Let me explain what it covers, and you decide.","Respects autonomy while helping."]);
+SC("p05","pers",3,"Spotting the Pressure Play","Mr. Reynolds","😤","The Tactical Customer","He uses fake urgency and threats to bypass the rules. Your job: stay fair and consistent.",20,[
+["I'm a VIP. I know the owner. If you don't give me this refund right now, I'll make a call and you'll be out of a job.",[
+["“I hear you want this resolved, and I'd like to help. I treat every customer the same way. Let me see what's possible within our policy.”",2,"He pauses. “...Fine. Go ahead.”","Calm, consistent, no reward for threats, still offers help."],
+["“Please don't threaten me.”",1,"“It's not a threat, it's a fact.”","Naming the threat can help, but alone it keeps the fight going."],
+["Give him the refund to avoid trouble.",0,"Word spreads. Others try the same tactic.","Rewarding threats teaches abuse works and is unfair to others."]]],
+["I'm telling you, I'm going to call corporate.",[
+["“That's your right, and I'd be glad to give you that number. In the meantime, here's what I can do for you.”",2,"He grumbles but accepts the option.","You didn't fear the threat, and you stayed useful."],
+["“Go ahead, see if I care.”",0,"He escalates loudly.","Dares make it personal."],
+["“Please don't, I'll get in trouble.”",0,"He smirks. “That's what I thought.”","Showing fear rewards the tactic."]]]
+],"Respond to threats with calm consistency. Do not reward pressure, and do not punish it either. Offer what is fair.",["I treat every customer the same way. Let me see what's possible within our policy.","Consistency is fairness."]);
+SC("p06","pers",5,"Turning a Detractor Into a Fan","Ms. Montgomery","😒","The Service-Recovery Challenge","Your store ruined her big event order. Recovery is a chance to build lasting loyalty.",15,[
+["You ruined my daughter's party. The cake was wrong and late. I want a full refund and I'm done with this store.",[
+["“I am so sorry. That was an important day, and we let you down. Let me make this right, starting with a full refund. May I ask what would help most now?”",2,"She exhales. “I just wanted it to be special for her.”","Own the stakes, refund, and ask what would repair things."],
+["“Our records show you ordered late.”",0,"“Are you blaming ME?!”","Never lead with blame."],
+["“I can give you a 10% coupon.”",1,"“A COUPON? Are you serious?”","Under-delivers for a severe failure."]]],
+["I don't even know if I want to shop here again.",[
+["“That's fair. I'd like to earn that back. I'm adding a gift card, and I'll personally check on your next order. If you're open to it.”",2,"“Okay. That's kind. Thank you.”","A recovery plan with personal ownership turns critics into advocates."],
+["“We value your business.”",0,"“Doesn't feel like it.”","Empty words."],
+["“I understand.”",1,"She nods, unconvinced.","Needs a concrete action to rebuild trust."]]]
+],"Service recovery is your chance to earn loyalty. Own the stakes, fix it fully, and add a personal touch.",["That was an important day, and we let you down. Let me make this right.","Owns the emotional stakes, not just the transaction."]);
+
+/* ================= BOUNDARIES & POLICY ================= */
+SC("b01","bound",0,"No Receipt, No Refund","Mr. Sullivan","😠","The Returner Without a Receipt","He lost the receipt and wants cash. The skill is a kind, clear no with real alternatives.",30,[
+["I don't have the receipt but I definitely bought it here. Just give me my money back.",[
+["“Thanks for coming in. Without a receipt I can't issue cash, but I can look it up by your card or offer store credit at the lowest recent price. Which works for you?”",2,"“I paid with my card. Look it up.”","Clear limit, immediate alternatives."],
+["“No receipt, no refund. That's the rule.”",0,"“That's ridiculous. Get your manager.”","Rule recited as a wall."],
+["“I'll see what I can do.”",1,"“Good.” He expects cash.","Could create false expectations. Be clear on what is possible."]]],
+["I don't want store credit. I want cash.",[
+["“I understand. I'm not able to give cash without a receipt, and I can't change that. What I can do is look up the purchase or offer credit. I'm happy to bring a manager if you'd like to talk to them.”",2,"He sighs. “Look it up, then.”","Calm, repeats the limit, offers escalation without drama."],
+["“Then you're out of luck.”",0,"“You people are unbelievable.”","Cold phrasing triggers fury."],
+["Give in and give cash.",0,"Policy broken. Others learn the loophole.","Giving in creates unfair precedent and risk."]]]
+],"A clear no plus a real alternative beats a flat no. Calmly repeat the limit if pushed.",["I can't do that, and I can't change it. Here's what I can do.","Clear boundary plus alternatives."]);
+SC("b02","bound",0,"Explaining Policy Humanly","Ms. Lawson","😐","The Policy Arguer","She wants to know why a rule exists. A short reason helps; a lecture hurts.",50,[
+["Why can't I use two coupons? That makes no sense!",[
+["“Good question. The system limits it to one per order so discounts stay fair for everyone. Let me help you use the one that saves you the most.”",2,"“Oh, okay. Use the bigger one.”","One short reason, then immediate help."],
+["“It's just policy.”",0,"“That's not an answer.”","'Just policy' is a wall."],
+["“The coupon says one per customer on it. Didn't you read it?”",0,"“Wow.”","Blame in a rule explanation."]]],
+["Fine. Which saves me more?",[
+["Compare the two quickly and recommend the better one. “This one saves about $8 versus $5.”",2,"“Great, thanks.”","Helpful, concrete, ends in a win."],
+["“Whichever you like.”",1,"“I don't know. Help me.”","Misses a chance to help."],
+["“I can't tell you which is better.”",0,"“Of course you can't.”","Unhelpful."]]]
+],"One-sentence reason plus immediate help. Policy is not a weapon.",["The limit keeps discounts fair for everyone. Let me help you use the one that saves you the most.","Short reason plus help."]);
+SC("b03","bound",1,"The Broken Record","Mr. Alvarado","😤","The Persistent Pusher","He keeps pushing for something you cannot do. The broken record technique keeps you calm and consistent.",25,[
+["I want a refund on this opened software. You have to give it to me.",[
+["“I understand you're disappointed. Opened software isn't refundable, and I can't change that. I can help with technical support or exchange for a defective copy.”",2,"“I want a refund though.”","Clear, kind, offers alternatives."],
+["“I told you we can't do that.”",0,"“Don't talk to me like that.”","The impatience in your tone created friction."],
+["Debate him for ten minutes with multiple reasons.",1,"He argues each reason.","Too many reasons invite debate. Fewer words, same message."]]],
+["I've been shopping here for years! Give me a refund!",[
+["“I appreciate your loyalty. I'm still not able to refund opened software. I can connect you with support, or bring a manager if you'd like to talk it over.”",2,"He grumbles but takes the manager option calmly.","Repeating calmly in fresh words, no new arguments."],
+["“Loyalty doesn't change the rule.”",0,"“Wow. Unreal.”","True but blunt."],
+["“Okay, fine, just this once.”",0,"He gloats and posts about it online.","Giving in sets a precedent and rewards pressure."]]]
+],"When pushed, repeat the same position calmly in slightly different words. Don't add arguments.",["I understand. I'm not able to do that. What I can do is X.","Repeat with calm consistency."]);
+SC("b04","bound",2,"When to Bend","Mrs. Abernathy","😟","The Good-Standing Customer","A long-time customer is two days past the return window because of a hospital stay. Judgment matters.",45,[
+["I'm so sorry, I know I'm two days late. I was in the hospital. Is there anything you can do?",[
+["“I'm sorry you were unwell. Two days is a small gap, and you've shopped with us for years. Let me see what I can approve.”",2,"“Oh, thank you so much.” The return goes through.","Reasonable, low-cost flexibility for a good-standing customer is good service."],
+["“Rules are rules.”",0,"She leaves hurt and doesn't return.","Rigid for a minor, understandable gap."],
+["“Let me check with my manager.”",1,"The manager approves. She waits and feels worried.","Fine, but if your role allows it, decide yourself."]]],
+["Thank you. I really didn't want to cause trouble.",[
+["“You're not causing trouble at all. Take care of yourself.”",2,"She smiles with relief.","Warm close."],
+["“Please be on time next time.”",0,"She winces.","Turns a kindness into a scolding."],
+["“It's fine.”",1,"She nods.","Okay but flat."]]]
+],"Bend for small costs, good standing, and understandable reasons. Hold for abuse, fraud, or safety.",["Two days is a small gap. Let me see what I can approve.","Judgment and kindness together."]);
+SC("b05","bound",3,"Protecting Your Dignity","Mr. Voss","😡","The Berating Customer","He berates you personally. State a limit and follow through.",10,[
+["You're useless. Do your job! Why am I even talking to you?",[
+["Stay level: “I'm happy to help you, and I'm not going to be spoken to that way. If we can talk respectfully, I'll keep working on this.”",2,"He glares but lowers his voice slightly.","Names the behavior, the limit, and the path forward."],
+["“Fine, I'll get someone else.” and walk away.",1,"He gets louder.","Disengaging can be right, but offer the limit first."],
+["“You're being rude.”",0,"“No, YOU are!”","Labeling him invites a fight."]]],
+["(He continues insulting you after your warning.)",[
+["“I've asked to keep this respectful. I'm going to get my manager to continue helping you.”",2,"The manager steps in. The pattern stops.","You followed through on the limit calmly."],
+["Pretend you didn't hear it.",0,"He escalates further.","Not enforcing a limit invites more."],
+["“Okay, now I'm done with you.”",0,"He explodes.","Emotional and personal."]]]
+],"State the limit, give a path forward, and follow through. A limit you don't enforce teaches people it's optional.",["I'm happy to help, and I'm not going to be spoken to that way.","Limit plus offer."]);
+SC("b06","bound",5,"The Precedent Trap","Ms. Sandoval","😒","The Comparer","She says another store did something that you cannot do. Stay fair and avoid being pushed.",35,[
+["The other store gave me a full refund with no questions. You should do the same.",[
+["“I'm glad they were able to help. Here, I follow our policy, which allows X. Let me see what I can do within that.”",2,"“Okay, what can you do?”","Neutral about the other store, clear about yours, still helpful."],
+["“Then go back to them.”",0,"“Fine, I will.”","Dismissive."],
+["“They probably don't know what they're doing.”",0,"“That's rude.”","Criticizing others sounds petty."]]],
+["It's not fair that you can't match them.",[
+["“I can see why it feels that way. I wish I could change it. What I can offer is X or Y.”",2,"She accepts Y with a nod.","Validates the feeling without changing the limit."],
+["“Life isn't fair.”",0,"She leaves annoyed.","Snappy."],
+["“Fine, I'll do it.”",0,"Next week she brings a friend with the same ask.","Precedent trap."]]]
+],"Don't argue with other stores. Stay fair, consistent, and helpful within your own rules.",["I'm glad they could help. Here's what I can do within our policy.","Neutral, clear, helpful."]);
+/* ================= READING PEOPLE ================= */
+SC("r01","read",0,"Anger or Fear?","Mr. Nakamura","😰","The Anxious Customer","He sounds angry but is really scared about a medical bill. Reading the fear changes your response.",35,[
+["WHY is my bill this high?! Nobody explained anything! I can't afford this!",[
+["Speak slowly: “That sounds stressful. Let's go through it together and see if there are options.”",2,"His shoulders drop. “Thank you. I'm just scared.”","You saw fear under anger and responded to the fear."],
+["“It's the standard rate.”",0,"“That's not an answer!”","Facts without empathy escalate fear."],
+["“Calm down, sir.”",0,"He gets louder.","Fear + 'calm down' = more panic."]]],
+["I just don't know what to do.",[
+["“That's okay. Let's take it one step at a time. First, here's what we can look at...”",2,"“Okay. Thank you for being patient.”","Gives structure and calm certainty."],
+["“Maybe call your insurance.”",1,"“I already did...”","A fine tip, but no personal help."],
+["“It's not my department.”",0,"He sinks into the chair.","Shuts the door."]]]
+],"Anger often covers fear. Respond to the emotion underneath and give clear, small next steps.",["Let's go through it together and see if there are options.","Calms fear with partnership."]);
+SC("r02","read",0,"Hidden Need","Ms. Liu","😤","The Complainer","She complains about prices, but the real need is feeling respected. Ask a question to uncover it.",35,[
+["Everything in here is overpriced! This place is a rip-off!",[
+["“I hear you. Prices are tight right now. Is there something specific you were looking for? Maybe I can find you a better option.”",2,"“Actually, I need a gift for my niece, and I'm on a budget.”","An open question surfaced the real need."],
+["“Prices are set by corporate.”",0,"“Of course.”","Deflecting."],
+["“Everything's gone up everywhere.”",1,"“That's no help.”","True but not helpful."]]],
+["I just don't want to waste money.",[
+["“Understood. Let me show you two or three good-value choices that work for a niece.”",2,"She relaxes and engages.","Meets the need directly."],
+["“You get what you pay for.”",0,"“Excuse me?”","Condescending."],
+["“Check the clearance.”",1,"“Where?”","Helpful but not personal."]]]
+],"Ask what matters most. The first complaint is often a symptom.",["Is there something specific you were looking for? Maybe I can find a better option.","An open question uncovers the real need."]);
+SC("r03","read",1,"The Scam Test","Mr. Calloway","🙂","The Scammer","He is polite but his story keeps shifting and he wants an exception without proof.",60,[
+["Hi! I bought this yesterday, but I lost the receipt and the card. The store manager said you'd just refund it in cash, no questions.",[
+["“Happy to help. For a return, I'd need a receipt or the card used, or I can look it up another way. What details do you have?”",2,"He hesitates. “Uh, I don't remember.”","Neutral, process-based, no accusation."],
+["“Sure, let me get cash.”",0,"You've just lost money to a fake return.","Skipping verification is how scams succeed."],
+["“I don't believe you.”",0,"“How dare you!”","Accusing creates conflict. Rely on process."]]],
+["Look, just give me the cash. I'm in a hurry.",[
+["“I understand you're in a hurry. Without verification I can't process this. If you can find your receipt, I'm glad to help right away.”",2,"He leaves.","Calm, firm, consistent. Scams often walk away."],
+["“Okay, fine.”",0,"Money gone.","Pressure worked."],
+["“I'm calling security.”",1,"He leaves quickly, but you escalated unnecessarily.","Not wrong if you feel unsafe, but process alone could have handled it."]]]
+],"Rely on process, not accusations. Honest customers can usually meet reasonable requirements.",["Without verification I can't process this. If you can find your receipt, I'm glad to help.","Process-based, no accusation."]);
+SC("r04","read",2,"Language Barrier","Mr. Oyelaran","🙂","The Non-Native Speaker","He is struggling to explain his problem. Patience and clarity matter.",55,[
+["Please... my phone... no work... the card... (gesturing, clearly stressed)",[
+["Speak slowly in simple words: “I'd like to help. Can you show me the phone?” Use gestures, and consider a translation app.",2,"He shows you the phone and you solve it.","Slow, simple, no raised volume."],
+["Speak louder: “WHAT'S WRONG WITH IT?”",0,"He flinches, more confused.","Volume does not help comprehension."],
+["“I don't understand. Can someone else help?”",1,"He waits, uncomfortable.","Sometimes right, but try first."]]],
+["(He shows you a screen with an error.)",[
+["Point, nod, and write the steps on paper: 1, 2, 3. Smile and check: “Does this help?”",2,"He nods, relieved. “Thank you, thank you.”","Writing and visual aids bridge the gap."],
+["“Just restart it.” (fast)",1,"He looks confused.","Too fast, too vague."],
+["Hand him a printed policy.",0,"He stares at it, lost.","Policy sheets don't help comprehension."]]]
+],"Slow down, use plain words, show and write, never raise volume.",["I'd like to help. Can you show me?","Simple and patient."]);
+SC("r05","read",3,"The Meltdown Parent","Ms. Prescott","😣","The Stressed Parent","Her child is screaming. She needs support, not an audience.",25,[
+["(Her child is crying loudly. She says sharply to you:) Can you just hurry up?",[
+["“Of course. You're doing great, take your time. I'll move as fast as I can.”",2,"Her shoulders loosen. “Thank you. Sorry.”","Support, not judgment. Reading the stress, not the tone."],
+["“Ma'am, your child is disturbing others.”",0,"She leaves in tears.","Never shame a parent."],
+["Process silently with a tight face.",1,"She sighs, embarrassed.","Efficient, but a warm word would help."]]],
+["I'm so sorry about the noise.",[
+["“No apology needed. Kids have big feelings. Here's your receipt. Have a good day.”",2,"She smiles. “Thanks so much.”","Normalizing."],
+["“It's okay.”",1,"She nods.","Okay but flat."],
+["“Please try to keep it down.”",0,"She winces.","Unkind."]]]
+],"Read the stress under the tone. Support the parent and don't shame the scene.",["No apology needed. Kids have big feelings.","Normalizes and supports."]);
+SC("r06","read",5,"The Quiet Trouble Sign","Mr. Fairchild","😶","The Withdrawn Customer","He is unusually quiet and fixated. A different signal than anger: possible distress.",50,[
+["(He stares at the wall, says very little: ) I just need to return this. It was a gift for... never mind.",[
+["Gently: “Take your time. I'm here. Are you okay?” Keep your voice soft.",2,"He exhales. “It was for my wife. She passed.”","Noticing and gently asking opens a human moment."],
+["“Do you have the receipt?”",1,"He nods silently.","Task first. You may miss his distress."],
+["“Cheer up!”",0,"He frowns and leaves.","Unhelpful and dismissive."]]],
+["(He tears up.) I'm sorry...",[
+["“Please don't apologize. I'm sorry for your loss. Let me take care of this for you.”",2,"He nods, grateful.","Compassion and practical help."],
+["“It's okay, it's just a return.”",0,"He winces.","Minimizing."],
+["Hand him a tissue and move on.",1,"He nods quietly.","Kind but a short word would help."]]]
+],"Watch for the quiet signals. A simple, gentle question can matter more than any script.",["Take your time. I'm here. Are you okay?","A gentle open invitation."]);
+/* ================= SAFETY & ESCALATION ================= */
+SC("s01","safe",0,"When to Call a Manager","Mr. Pruitt","😡","The Manager-Demander","He demands a manager, and you cannot grant what he wants. Handoff done right matters.",15,[
+["I want to speak to your manager. NOW.",[
+["“Absolutely. Let me get her. While I do, can I briefly confirm what I should tell her?”",2,"He tells you the issue. “Thank you.”","Agreeing and gathering the facts saves everyone time."],
+["“Managers don't solve everything.”",0,"“Get. Her. Now.”","Needless resistance."],
+["“What's the problem? I'll handle it.”",1,"“I said manager.”","Understandable, but he asked for something specific."]]],
+["(The manager arrives.)",[
+["Brief her in front of him in three sentences: “Mr. Pruitt was charged twice. I've confirmed it. He'd like a refund today.”",2,"The manager nods, and the issue resolves fast.","A tidy handoff avoids making him repeat himself."],
+["Walk away and leave them.",0,"He has to start from scratch.","Handing off without context frustrates customers."],
+["Whisper about him to the manager.",0,"He feels talked about and gets angrier.","Whispering looks like gossip."]]]
+],"A manager handoff is a teamwork move. Brief in front of the customer in a few clear sentences.",["Absolutely. Let me get her. Can I briefly confirm what I should tell her?","Agrees and gathers facts."]);
+SC("s02","safe",0,"The Ladder Step: Bring a Coworker","Ms. Thorne","😠","The Intimidating Customer","She stands too close and her voice is rising. You feel uneasy.",15,[
+["(She leans over the counter, pointing a finger.) You think you can ignore me?!",[
+["Step back slightly, stay calm, and say: “I'm going to get a coworker to help us.” Then signal one.",2,"A coworker arrives. The situation cools.","Creating distance and getting support early is smart, not weak."],
+["Lean in and argue.",0,"She escalates.","Matching posture feeds conflict."],
+["Freeze and say nothing.",1,"She keeps yelling.","Freezing is natural, but get help."]]],
+["(She calms slightly when your coworker joins.)",[
+["Continue: “Thank you for waiting. Let's start over. What happened?”",2,"She explains. You solve it.","A reset after support often works."],
+["“See? You needed to calm down.”",0,"She flares up again.","Gloating undoes progress."],
+["Let your coworker handle everything.",1,"It works, but you miss the lesson.","Fine, but stay engaged."]]]
+],"Early support is smart. Create distance, call a coworker, and reset the conversation.",["I'm going to get a coworker to help us.","Neutral and safe."]);
+SC("s03","safe",1,"Documenting the Incident","Mr. Garrison","😡","The Verbal Abuser","He cursed and threatened to 'come back' after a policy dispute. Report and document it.",10,[
+["(After he leaves, you are shaken. A coworker asks what happened.)",[
+["Tell your manager right away and write down date, time, what he said, and who saw it.",2,"The manager notes it and flags the issue to security.","Facts, promptly. This protects you."],
+["Shrug it off and say nothing.",0,"If he returns, no one knows.","Unreported threats leave you and others exposed."],
+["Post about it online.",0,"It creates privacy and policy problems.","Use internal channels."]]],
+["Your manager asks you to write what happened.",[
+["Write plain facts: 'On 10/26 around 4:15pm, a customer said X. I told him Y. He left at Z. Witnesses: A, B.'",2,"Clear record. Helps if it recurs.","Plain facts, no opinions."],
+["Write 'He was a terrible jerk.'",1,"The manager asks for more detail.","Opinion doesn't help a record."],
+["Skip writing it.",0,"The details fade.","Document soon while fresh."]]]
+],"Report threats. Document facts: date, time, words, witnesses, actions.",["On 10/26 around 4:15pm, a customer said X. I told him Y. Witnesses: A, B.","Plain facts protect you."]);
+SC("s04","safe",2,"Walking Away Safely","Mr. Dillard","😡","The Escalating Intimidator","He blocks the aisle and stands very close, shouting. Safety first.",5,[
+["(He is inches from your face, shouting.)",[
+["Step back, keep your hands visible, stay calm, and say: “I want to keep us both safe. I'm going to get help.” Leave to get security or a manager.",2,"Help arrives and he is redirected.","Safety over pride. Calm exit plus help."],
+["Shout back.",0,"He gets worse.","Never match aggression."],
+["Block his way and demand he leave.",0,"He becomes more agitated.","Do not physically block or confront."]]],
+["(Security arrives.)",[
+["Brief them: “He's upset about a refund, has been shouting, and came very close to me. I stepped away.”",2,"Security takes over calmly.","Brief and factual."],
+["Say nothing and walk off.",1,"Security is confused.","They need context."],
+["Say: “He's a lunatic.”",0,"It doesn't help and may inflame.","Stick to facts."]]]
+],"Your safety comes first. Step back, get help, and keep your voice calm.",["I want to keep us both safe. I'm going to get help.","Neutral exit language."]);
+SC("s05","safe",3,"The Threat","Mr. Winslow","😡","The Threat Maker","He says he'll 'make you regret this' in the parking lot. Take it seriously.",5,[
+["You'll regret this. I know when you get off work.",[
+["Stay calm and say: “I'm ending this conversation. I'm going to get a manager.” Leave and report immediately, including security.",2,"Management and security respond. You're escorted safely.","Any threat gets reported. Do not try to handle it alone."],
+["“Oh yeah? Come try it.”",0,"It escalates dangerously.","Never challenge a threat."],
+["Ignore it and keep working.",0,"Nothing is done to protect you.","Threats are never 'just talk' in the workplace."]]],
+["Afterwards, your manager asks if you want to take a break.",[
+["Say yes. Take a moment, drink water, and ask about how to be escorted to your car.",2,"You're supported and safe.","Recovery and safety are part of the job."],
+["“I'm fine. Back to work.”",1,"You carry the stress through the shift.","Understandable, but take a break after a real threat."],
+["Go home without telling anyone.",0,"No record is made.","Always report."]]]
+],"Any threat is reported immediately. Ask for an escort and take time to recover.",["I'm ending this conversation. I'm going to get a manager.","Clear, calm, safe."]);
+SC("s06","safe",6,"Leading the Team Through a Rush","Whole Store","🎄","Holiday Chaos","As a team lead, you coordinate the team through a chaotic holiday rush with an upset crowd.",30,[
+["(Lines wrap around the store. Three staff are on break, tempers are rising.)",[
+["Call a quick huddle: assign roles (greeter, express line, returns), recall breaks, and send a calm announcement of wait times.",2,"Lines move. Staff feel supported. Customers see order.","Structure and communication reduce chaos."],
+["Jump in and handle one register yourself, ignoring the line.",1,"You help a few, but the system stays chaotic.","Helpful, but leadership means managing the whole picture."],
+["Tell staff: 'Figure it out.'",0,"Confusion grows.","No direction in a crisis."]]],
+["(A customer yells that the whole store is incompetent.)",[
+["Step in calmly: “I'm the team lead. Thank you for your patience. We're opening another line and I'll personally make sure you're helped.”",2,"The customer calms and thanks you.","A visible leader with a clear action calms a crowd."],
+["“We're doing our best.”",1,"“Not good enough.”","Reasonable, but without action it won't land."],
+["“Everyone is waiting, not just you.”",0,"He storms off.","Dismissing him invites escalation."]]]
+],"Leaders create structure, communicate clearly, and stay visible and calm during chaos.",["Thank you for your patience. We're opening another line and I'll make sure you're helped.","Visible leadership calms a crowd."]);
+
+/* ===== MORE CALM CORE ===== */
+SC("c07","calm",1,"Cold Open, Hot Customer","Mr. Brandt","😠","The Pre-Angry Customer","He arrived angry from something that happened before he reached you. Do not absorb it.",20,[
+["(He storms up before you say a word.) Finally. Somebody. Do you people ever answer a phone?",[
+["Keep a neutral, warm face: “Welcome. Sounds like it's been a rough morning. Tell me what you need, and I'll take it from here.”",2,"He blows out a breath. “Yeah. It has.”","You did not take the bait, and you acknowledged the tone without arguing about it."],
+["“I'm sorry, we've been busy.”",1,"“That's not my problem.”","Reasonable, but it starts with an excuse."],
+["“Sir, I haven't done anything to you yet.”",0,"“Wow. Great attitude.”","Technically true, and guaranteed to escalate."]]],
+["I called about my order three times. Nobody picked up.",[
+["“That's frustrating, especially when you needed an answer. Let me look at it right now.”",2,"“Okay. It's order 4471.”","Acknowledge, then act."],
+["“Our phones are down, so that explains it.”",1,"“So? I still got no help.”","Explaining before helping."],
+["“You could have used the website.”",0,"“Don't tell me how to shop.”","Corrective advice sounds like blame."]]]
+],"Some customers arrive already angry. Stay neutral and warm, and do not defend yourself against things you did not do.",["Sounds like it's been a rough morning. Tell me what you need, and I'll take it from here.","Acknowledges the mood without arguing."]);
+SC("c08","calm",2,"The Mistake Was Yours","Ms. Harlow","😳","The Honest Error","You gave the wrong price and she caught it. Your own embarrassment is the challenge.",50,[
+["Excuse me, you told me this was $19.99. The tag says $29.99.",[
+["Own it calmly: “You're right, I gave you the wrong price. I'm sorry. Let me check what's correct and make it right.”",2,"She nods. “Thanks for just saying so.”","A fast, plain admission is disarming. Defensiveness is the real danger."],
+["“No, I said twenty-nine.”",0,"“I clearly heard nineteen.”","Arguing about what was said turns an error into a fight."],
+["“Maybe I misspoke. It's whatever the system says.”",1,"“So which is it?”","Half-owning it sounds slippery."]]],
+["So what's the price going to be?",[
+["Verify and tell her straight: “The tag is correct at $29.99. Since I quoted the wrong price, I'd like to take the difference off if my manager approves. Let me ask.”",2,"“That's more than fair.”","Honest on the facts, generous on the fix."],
+["“It's $29.99. That's the price.”",1,"“Even though you told me otherwise?”","Correct but cold about your own mistake."],
+["Quietly give her the lower price and say nothing.",0,"A discrepancy shows up at close, and your manager asks why.","Fixing mistakes silently outside your authority creates new problems."]]]
+],"When you are wrong, say so fast and plainly, then fix it within your authority.",["You're right, I gave you the wrong price. I'm sorry. Let me make it right.","Plain ownership disarms people."]);
+SC("c09","calm",3,"The Double Booked Day","Mr. Ibarra","😮‍💨","The Overloaded Employee","Your own stress is high because of understaffing, and a customer is asking for a favor.",50,[
+["(You have been on your feet for six hours. A customer asks, kindly, for a third item search.) Sorry, one more thing?",[
+["Take one breath, smile, and say: “Of course. Give me a second to finish this and I'll be right there.”",2,"“Thank you. No rush.”","A micro-reset keeps your stress from leaking into a kind customer."],
+["Sigh audibly: “Sure, why not.”",0,"His face falls. “Never mind.”","Your tiredness landed on someone who did nothing wrong."],
+["“I'm really busy. Ask someone else.”",1,"He nods, a little hurt.","Sometimes necessary, but it can be said warmly."]]],
+["(Afterward, your next customer is rude.)",[
+["Use a 6-second reset: breathe out slowly, drop your shoulders, and greet them as a fresh start.",2,"You handle it with a steady voice.","Resetting between customers keeps one bad moment from becoming a bad hour."],
+["Match their rudeness since you are tired.",0,"It escalates, and your manager notices.","Fatigue is real, but it does not excuse spreading it."],
+["Say nothing and go flat.",1,"You get through it, but the customer feels brushed off.","Going numb is not the same as being calm."]]]
+],"Your stress is real, and it needs managed. Micro-resets between customers protect everyone.",["Of course. Give me a second to finish this and I'll be right there.","Warm, specific, honest about timing."]);
+SC("c10","calm",4,"The Audience Effect","Mr. Delaney","😤","The Performer","He is yelling loudly for the people watching. Do not play to his crowd.",15,[
+["(Loudly, so the whole line can hear) EVERYBODY should know this store rips people off!",[
+["Lower your voice and move the conversation: “I want to fix this. Would you step over here with me so I can give you my full attention?”",2,"He lowers his voice as he follows. “Fine.”","Taking it out of public view removes the audience he is performing for."],
+["Argue back so others can hear your side.",0,"The scene grows, and people start filming.","Never debate a performer in public."],
+["“Please stop yelling.”",1,"“I'll yell if I want!”","Fair request, but it gives him something to push against."]]],
+["(Quietly now) My return was denied and no one explained why.",[
+["“That sounds frustrating. Let me find out exactly why and what we can do.”",2,"“Thank you. That's all I wanted.”","Without an audience, the real problem comes out."],
+["“It was denied because of the policy.”",1,"“Which one?”","True but incomplete."],
+["“You were told when you bought it.”",0,"His voice rises again.","Blame brings the performance back."]]]
+],"Move the conversation away from the audience. The performance usually fades.",["I want to fix this. Would you step over here so I can give you my full attention?","Private space, full attention."]);
+SC("c11","calm",5,"Pressure From Both Sides","Ms. Larkin","😬","The Squeezed Associate","Your manager wants speed, and the customer wants thoroughness. Stay steady between them.",40,[
+["(Your manager whispers: 'Wrap it up, the line is growing.' The customer still has questions.)",[
+["Tell the customer honestly: “Let me answer your key question now, and I'll note the rest so a teammate can follow up. Does that work?”",2,"“That's fine. Thanks.”","You gave the customer value and respected the line. Honest compromise."],
+["Rush the customer out.",0,"“I wasn't finished!”","Speed that feels like a brush-off is a loss."],
+["Ignore your manager and take as long as needed.",1,"The customer is happy, but the line suffers.","Admirable, but the line has needs too."]]],
+["(The line starts to grumble.)",[
+["Make eye contact with the line: “Thank you for waiting, we'll be with you shortly.”",2,"The grumbling softens.","A brief acknowledgment buys patience."],
+["Ignore the line.",1,"The grumbling grows.","Silence feels like indifference."],
+["Say: “I'm working as fast as I can!”",0,"People roll their eyes.","Defensive and a little dramatic."]]]
+],"When pulled between demands, be honest, offer a workable compromise, and acknowledge everyone.",["Let me answer your key question now, and I'll note the rest for a teammate. Does that work?","A real compromise, stated plainly."]);
+SC("c12","calm",6,"The Slow Burn","Mr. Eastwood","😐","The Quietly Furious","He is calm on the surface and frighteningly polite, and that is the dangerous kind.",45,[
+["(Very softly, smiling.) I'm sure you understand why I'm going to need this resolved. Today.",[
+["Match the calm and be direct: “I do. Let me make sure I have everything, and I'll give you a clear plan before you leave.”",2,"“Good. I appreciate that.”","Quiet anger needs equal steadiness and clarity, not cheer."],
+["Joke to lighten the mood.",0,"His smile stays, but his eyes harden.","Humor can read as dismissal."],
+["Match his passive tone and avoid specifics.",1,"“I'd like specifics.”","Vagueness is the worst answer to controlled anger."]]],
+["Tell me exactly what you are going to do, and when.",[
+["Give a concrete plan: “I'll submit it now, you'll get a confirmation email within the hour, and I'll personally check by 5.”",2,"“That's what I needed. Thank you.”","Specific actions and times are everything to a controlled customer."],
+["“I'll do my best.”",0,"“That is not an answer.”","Soft language fails a hard demand."],
+["“Maybe tomorrow.”",1,"“Maybe?”","The 'maybe' is the problem."]]]
+],"Calm anger needs clear commitments, not charm.",["I'll submit it now, you'll get confirmation within the hour, and I'll personally check by 5.","Concrete steps with times."]);
+SC("c13","calm",7,"Leading Calm for a Crowd","Whole Floor","🧯","The Group Crisis","A system outage causes chaos, and a crowd looks to you for stability.",25,[
+["(Registers go down on a busy Saturday. Customers are muttering and crowding the front.)",[
+["Step up, speak clearly and calmly: “Folks, our registers are down. We expect them back in about ten minutes. I'll update you every few minutes, and we'll offer an express line for small purchases.”",2,"The crowd quiets. Several nod.","Calm, specific information and a plan stabilize a crowd."],
+["“Please be patient, we're working on it.”",1,"Grumbling continues.","Vague and without a timeline."],
+["Hide in the back until it's fixed.",0,"People get angrier and some leave.","Absence is the worst message."]]],
+["(A customer shouts: 'This is ridiculous!')",[
+["Acknowledge and redirect: “It really is frustrating. I appreciate your patience. Here's what we're doing to help.”",2,"He mutters but stays calm.","Validate, then re-state the plan."],
+["“We can't help it.”",0,"He gets louder.","Sounds like a shrug."],
+["“Wait your turn.”",0,"He escalates.","No empathy, no plan."]]]
+],"In a crisis, be the calmest voice in the room. Give specific information, timelines, and a plan.",["I'll update you every few minutes, and we'll offer an express line for small purchases.","Information plus a plan calms a crowd."]);
+/* ===== MORE EMPATHY ===== */
+SC("e07","emp",1,"Fear of Being Scammed","Mrs. Whitcomb","😟","The Worried Senior","She got a suspicious call and is scared she lost money. She needs calm, specific help.",40,[
+["Someone called saying my account is hacked and I need to buy gift cards. I already bought some. Did I do something wrong?",[
+["Say gently: “You did the right thing coming in. Many people get targeted, and it is not your fault. Let's figure out next steps together.”",2,"Her eyes well up. “Oh, thank you.”","Remove shame first. Scam victims often feel foolish."],
+["“Gift cards? That's a classic scam, ma'am.”",1,"“So I'm stupid.”","True information, but it lands as judgment."],
+["“I can't help with that.”",0,"She looks lost.","Never leave a scared person without a next step."]]],
+["What do I do now?",[
+["Give clear, simple steps: “First, keep the gift card and receipt. Second, call the card company. Third, report it to your bank and local authorities. I'll write these down for you.”",2,"“Thank you. I feel better.”","Short, numbered, written steps reduce panic."],
+["“Call your bank.”",1,"“Which number?”","Too thin for a frightened person."],
+["“Don't answer unknown numbers anymore.”",0,"She sighs, deflated.","Advice without help and a bit scolding."]]]
+],"Remove shame first, then give small, written, specific steps.",["You did the right thing coming in. It is not your fault. Let's figure out next steps together.","Removes shame, offers partnership."]);
+SC("e08","emp",2,"The Misunderstood Customer","Mr. Castellano","😞","The Misread","He has been judged unfairly before and expects it again. Show him you are listening, not assuming.",45,[
+["I know how this looks. Please don't just assume I'm trying to cheat you.",[
+["“I'm not assuming anything. Tell me what happened, and I'll listen.”",2,"He relaxes. “Thank you. I'd just like a fair hearing.”","Naming the fear directly and offering fairness builds quick trust."],
+["“Everyone says that.”",0,"His face closes. “Forget it.”","Dismisses his specific worry."],
+["“Let me see your ID.”",1,"“Of course.” But he looks hurt.","Verification is fine, but lead with the listening."]]],
+["It was the system's error, and I'm tired of paying for it.",[
+["“That sounds exhausting. I'll check the record and tell you what I find.”",2,"“I appreciate that.”","Validates the fatigue and promises honesty."],
+["“Well, the system is rarely wrong.”",0,"“So I'm lying?”","Implies a false accusation."],
+["“Let me call the department.”",1,"“Okay.”","Okay, but no empathy."]]]
+],"Show people they will be heard fairly, especially when they expect to be judged.",["I'm not assuming anything. Tell me what happened, and I'll listen.","Offers fairness up front."]);
+SC("e09","emp",3,"The Caregiver","Ms. Winters","😓","The Exhausted Caregiver","She is caring for a parent and is frayed on every front. Small kindnesses matter.",50,[
+["I'm sorry I'm so scattered. I'm taking care of my mom and I have like twelve things to do today.",[
+["“Please don't apologize. Caregiving is a lot. Let's get your thing done efficiently so you can get back.”",2,"“Thank you. That's so kind.”","Naming the load and offering efficiency honors her time."],
+["“Everyone has stuff going on.”",0,"“I guess.” She looks away.","Minimizes her situation."],
+["“Take your time.”",1,"“I don't really have time.”","Kind but impractical for her."]]],
+["Can I do this by phone next time so I don't have to come in?",[
+["“Absolutely. Let me show you the quickest way, and I'll write down the number and steps.”",2,"“You're a lifesaver.”","Practical help that lowers her future burden."],
+["“I don't think so.”",0,"She sighs.","Closes a door without checking."],
+["“Maybe, I'm not sure.”",1,"“Please find out.”","Not confident, but at least honest."]]]
+],"For overloaded people, reduce their effort. Efficiency is a kind of empathy.",["Let's get your thing done efficiently so you can get back.","Respects their limited time."]);
+SC("e10","emp",4,"The Proud Customer","Mr. Harmon","😐","The Proud Refuser","He needs help but does not want to ask. Offer help in a way that preserves dignity.",50,[
+["(He is staring at the self-checkout, clearly lost.) I've got it. I've got it.",[
+["Approach casually: “These screens can be tricky. I help folks with them all the time. Mind if I show you a shortcut?”",2,"He nods. “Sure, go ahead.”","Normalizes the problem and frames help as a shortcut, not rescue."],
+["“Sir, do you need help?”",1,"“I said I've got it.”","A direct offer can feel like exposure."],
+["Take over without asking.",0,"“Hey! I can do it!”","Taking control strips dignity."]]],
+["(He finishes and mutters.) Thanks. Not as hard as it looks.",[
+["“Exactly. You picked it up fast.”",2,"He smiles, standing a little taller.","Sincere praise preserves his pride."],
+["“Now you know for next time.”",1,"He shrugs.","A little patronizing."],
+["“I told you it was easy.”",0,"His smile fades.","Makes him feel small."]]]
+],"Offer help in ways that protect pride: normalize, suggest, and let them lead.",["These screens can be tricky. Mind if I show you a shortcut?","Normalizes and invites."]);
+SC("e11","emp",5,"Apology on Behalf of the Company","Ms. Rowan","😢","The Wronged Customer","Your company made a serious error. She wants a human to take it seriously.",30,[
+["Your store's mistake cost me a week of work. Do you even understand what that did to me?",[
+["“I can only imagine how stressful that was. A week of lost work is serious, and I'm truly sorry it happened. Please tell me what it cost you, and I'll make sure it's documented.”",2,"“Finally. Somebody who gets it.”","Specific stakes plus ownership plus documentation."],
+["“We apologize for any inconvenience.”",0,"“Inconvenience?!”","The phrase 'any inconvenience' trivializes harm."],
+["“It was a mix-up in the system.”",1,"“That's not an apology.”","Explanation instead of ownership."]]],
+["I want someone to be held accountable.",[
+["“That's reasonable. I'll escalate this today with a full written account, and I'll tell you who will contact you and when.”",2,"“Thank you. I appreciate it.”","Concrete escalation with names and timing."],
+["“Nobody is at fault.”",0,"She flares up.","Denial is salt in the wound."],
+["“I'll pass your complaint on.”",1,"“Pass it to whom?”","Vague."]]]
+],"For serious harm, name the stakes, own the error, and commit to concrete accountability.",["I can only imagine how stressful that was. I'm truly sorry. Please tell me what it cost you, and I'll document it.","Names the stakes and promises record."]);
+SC("e12","emp",6,"Anger That Is Really Grief","Mr. Bellamy","😠","The Displaced Griever","He is furious about a minor late fee, but his wife recently passed and she managed the bills.",20,[
+["This late fee is outrageous! My wife always paid these on time!",[
+["Slow down and soften: “I hear you. It sounds like this was something she took care of. I'm sorry. Let me look at it with you.”",2,"His voice cracks. “She... she passed in August.”","You noticed the 'always' and the past tense. Careful listening opened the real issue."],
+["“Our policy is firm on late fees.”",0,"“Forget it!”","Policy-first missed the person."],
+["“Sir, please keep your voice down.”",1,"He grows quiet but bitter.","Reasonable, but you missed the signal."]]],
+["I don't know how to do all of this by myself.",[
+["“I'm so sorry. Let's start with this account. I can waive the fee and set up reminders, and I'll walk you through each step.”",2,"“Thank you. I really needed that.”","Practical help for a grieving person is deeply kind. Waive only if within your authority."],
+["“Everyone struggles at first.”",0,"He looks away.","Platitudes diminish grief."],
+["“Here's the website. It's all on there.”",0,"He stares at the card, overwhelmed.","Handing over a URL abandons him."]]]
+],"Anger can be grief in disguise. Listen for clues like past tense and 'always'.",["It sounds like this was something she took care of. I'm sorry. Let me look at it with you.","Notices the clue and invites it."]);
+SC("e13","emp",7,"The Empathy Boundary","Ms. Calderon","😢","The Emotional Drainer","A customer pours out a long, painful story. You want to be kind and stay functional.",55,[
+["(She talks about her divorce for ten minutes, crying.) I'm sorry. I just needed somebody to listen.",[
+["Stay present and then ease out: “I'm really sorry you're going through that. I wish I could stay longer. There's a support line I can write down, and I'm here whenever you shop.”",2,"“Thank you. That helps.”","Compassion with a gentle exit and a real resource."],
+["Interrupt: “I have other customers.”",0,"She cries harder.","Abrupt and hurtful."],
+["Absorb all of it and ignore the line.",1,"She feels heard, but others wait too long.","Kind, but not sustainable. Boundaries protect your energy."]]],
+["(She wipes her eyes.) Thank you for being so kind.",[
+["“It's the least I can do. Take care of yourself.”",2,"She leaves a bit lighter.","Warm and brief."],
+["“No problem.”",1,"She nods.","Fine but flat."],
+["“Please don't cry here.”",0,"She leaves embarrassed.","Heartless."]]]
+],"Compassion and boundaries go together. Listen, then offer a resource and a gentle exit.",["I'm really sorry you're going through that. I wish I could stay longer. Here's a support line.","Kind, bounded, useful."]);
+
+/* ===== MORE LANGUAGE ===== */
+SC("l07","lang",1,"Words That Ignite","Mr. Pierce","😠","The Word Sensitive","He is sensitive to phrasing. Small word choices make or break the exchange.",35,[
+["I just want to know why my order is late.",[
+["“Let me find out for you. I'll look at the tracking right now.”",2,"“Okay, thank you.”","'Let me find out' is active and helpful."],
+["“Actually, you ordered after the cutoff.”",0,"“Excuse me?”","'Actually' sounds like a correction."],
+["“As I already told you, it's delayed.”",0,"“No, you didn't.”","'As I already told you' is a classic igniter."]]],
+["So what should I do?",[
+["“What will help is checking back with me Thursday. I'll flag it so someone follows up either way.”",2,"“That works.”","'What will help' beats 'you need to'."],
+["“You need to wait.”",0,"“Don't tell me what I need.”","'You need to' sounds like an order."],
+["“Just be patient.”",1,"He sighs.","Not wrong, but it is advice instead of action."]]]
+],"Replace 'you need to' with 'what will help is.' Avoid 'actually' and 'as I already said.'",["What will help is checking back with me Thursday. I'll flag it so someone follows up.","Helpful phrasing without orders."]);
+SC("l08","lang",2,"Pace and Lead","Ms. Ferrara","😡","The Fast Talker","She is talking fast and angry. Match her energy for a moment, then lower it.",20,[
+["(Rapid fire) I need this fixed right now because I have to leave in ten minutes and this is the third time I've been told it'd be done!",[
+["Respond briskly, then slow: “Okay, got it, let's move. (slower) Tell me the order number, and I'll handle it now.”",2,"She nods and slows down. “It's 8821.”","Pacing and leading: start near her tempo, then gradually slow down."],
+["Respond very slowly and calmly from the start.",1,"“Can you please hurry?”","Too slow at the start can irritate."],
+["Match her volume and speed throughout.",0,"The pace snowballs and you both escalate.","Mirroring forever escalates."]]],
+["Okay. Can you actually fix it this time?",[
+["“Yes. Here's what I'm doing, step by step, and I'll confirm before you leave.”",2,"“Good. Thank you.”","Specific, clear, and committed."],
+["“I'll try.”",0,"“Don't try. Do.”","Hedge words invite anger."],
+["“It should work.”",1,"“Should?”","Weak commitment."]]]
+],"Start near their pace, then lead them down gradually with your voice and structure.",["Okay, got it, let's move. Tell me the order number, and I'll handle it now.","Briskness first, steadiness next."]);
+SC("l09","lang",3,"Positive Framing","Mr. Whitfield","😕","The Disappointed Buyer","The item he wants is discontinued. Honest framing keeps him engaged.",45,[
+["You discontinued my favorite model? That's awful.",[
+["“I'm sorry, I know that's disappointing. The good news is the replacement has the same core features, and I can show you how they compare.”",2,"“Okay, show me.”","Honest, then forward."],
+["“It's been discontinued. That's life.”",0,"“Wow. Thanks.”","Flat and uncaring."],
+["“You should have bought it earlier.”",0,"He frowns.","Blame."]]],
+["Is the new one any good?",[
+["“It's a real step up in a couple of ways, and one tradeoff: it's a bit heavier. I'll point out both so you can decide.”",2,"“I appreciate the honesty.”","Includes the downside and builds trust."],
+["“It's way better. You'll love it.”",0,"“Sure.” He's skeptical.","Overselling."],
+["“I don't know much about it.”",1,"“Then who does?”","Honest, but unhelpful."]]]
+],"Frame honest information toward what is possible, and include the downsides.",["I know that's disappointing. The good news is the replacement has the same core features.","Honest and forward-looking."]);
+SC("l10","lang",4,"The Chat Window","Ms. Okoye","💬","The Live Chat Customer","In chat there is no tone. Short, clear, human messages win.",35,[
+["(Chat) your website charged me twice!!! fix it NOW",[
+["“I'm sorry about the double charge. I'm pulling up your order now. Can you share the last four digits of the card?”",2,"“1234”","Short, specific, no all-caps, action first."],
+["“WE UNDERSTAND YOUR FRUSTRATION AND ARE SORRY FOR THE INCONVENIENCE.”",0,"“Stop shouting at me.”","All caps reads as shouting, and the script is cold."],
+["“Please hold.” (nothing for three minutes)",0,"“HELLO??”","Silence in chat is deadly."]]],
+["(Chat) ok ok so can u refund",[
+["“Yes, I can. I found the duplicate. I've started the refund, and you'll see it in 3 to 5 business days. Anything else?”",2,"“thx!”","Clear action, timeline, and closing."],
+["“Refunds can take time.”",1,"“how long”","Vague."],
+["“That depends on your bank.”",0,"“ugh. so you don't know?”","Passing it to the bank with no timeline or specifics sounds like a shrug."]]]
+],"In chat: short messages, no caps, no silence, and one clear next step per message.",["I'm sorry about the double charge. I'm pulling up your order now.","Short, warm, active."]);
+SC("l11","lang",5,"The Review Threat","Ms. Wexler","😤","The Social Media Threat","She says she will post a scathing review. Respond to the issue, not the threat.",25,[
+["If this isn't fixed, I'm posting this everywhere. Facebook, Google, everywhere.",[
+["“I want to fix this for you now. Let me make sure I understand what happened, and I'll do what I can.”",2,"She settles slightly. “Okay. Here's what happened.”","Ignore the leverage, focus on the problem."],
+["“Go ahead.”",0,"She posts that night.","Dares and indifference."],
+["“Please don't, that could hurt our store.”",0,"“Good.”","Reveals leverage."]]],
+["I'm serious. I have a big following.",[
+["“I take that seriously, and I take you seriously. Whether or not you post, I want this resolved.”",2,"“Fine. Thank you.”","Takes both seriously without bargaining."],
+["“A good review would really help me.”",0,"“Excuse me?!”","Never bargain with reviews."],
+["“We have lawyers.”",0,"The threat becomes public.","Escalates unnecessarily."]]]
+],"Do not bargain with threats of reviews. Address the problem as if no review exists.",["Whether or not you post, I want this resolved.","Neutralizes leverage."]);
+SC("l12","lang",6,"Closing the Loop","Mr. Prince","😐","The Follow-Up Customer","He was promised a callback. Closing the loop earns loyalty.",40,[
+["(You call him after solving the issue.) Oh, you're calling me back? I didn't expect that.",[
+["“Yes, I said I would. I wanted to confirm everything is working. Is there anything else?”",2,"“It is. Thank you so much.”","Following through is rare and memorable."],
+["“Just checking a box. Everything's fine, right?”",1,"“Uh, yeah.”","Functional but flat."],
+["Do not call.",0,"He feels forgotten.","Broken promises cost trust."]]],
+["He says the fix worked.",[
+["“I'm glad. If anything changes, here's my direct line.”",2,"“I'll keep that handy.”","Gives him ownership of the next step."],
+["“Great. Bye.”",1,"“Okay.”","Abrupt."],
+["“Don't forget to leave a review.”",0,"He pauses. “Oh.”","Asking right away can feel transactional."]]]
+],"Close the loop. Following up on a promise builds more trust than the fix itself.",["Yes, I said I would. I wanted to confirm everything is working.","Keeps the promise visible."]);
+SC("l13","lang",7,"The Hardest Word","Ms. Navarro","😔","The Final Appeal","You must give a final no to a sympathetic customer. Do it with grace.",40,[
+["I know I'm out of options. Is there anything at all?",[
+["“I've checked every option I have, and I'm truly sorry. I can't approve this. What I can do is explain the appeal process, and I'll help you start it.”",2,"“Thank you for trying.”","Clear final no, real next step, and honesty."],
+["“No. Sorry.”",0,"“Wow.”","Cold."],
+["“Maybe something will work out.”",0,"“Do you mean that?”","False hope."]]],
+["She starts to cry.",[
+["Stay with her: “I know this isn't what you hoped for. Take your time. I'll get you the appeal form and walk through the first steps.”",2,"“You've been kind. Thank you.”","Compassion and continued help."],
+["“Please don't cry.”",0,"“I can't help it.”","Dismisses emotion."],
+["Hand her the form and step back.",1,"She stares at it blankly.","Needs human guidance."]]]
+],"A final no still needs clarity, honesty, compassion, and a next step.",["I've checked every option I have, and I'm truly sorry. What I can do is help you start the appeal.","Honest, kind, practical."]);
+/* ===== MORE PERSUASION ===== */
+SC("p07","pers",1,"The Fair Trade","Mr. Lang","😒","The Haggler","He wants more than the policy offers. Ethical persuasion finds a fair middle.",40,[
+["Come on, you can do better on the price. Everybody's got a little room.",[
+["“I wish I could. The price is fixed, but I can include the cable for free or check for open-box deals. Would either help?”",2,"“The cable, sure.”","Replace the thing you cannot give with something you can."],
+["“No. The price is the price.”",0,"“Wow. Okay.”","Flat."],
+["“Let me see what I can do.” (then do nothing)",0,"He waits, then gets annoyed.","False promise."]]],
+["How about 10% off if I buy two?",[
+["“I can't discount it, but I can show you the bundle price, which actually saves more than 10%.”",2,"“Show me.”","Honest alternative that serves him."],
+["“I'll ask my manager.” (with no intent)",0,"He waits and nothing happens.","Do not stall."],
+["“No bargaining.”",0,"“Fine.” He leaves.","Blunt."]]]
+],"When you cannot give what is asked, offer something fair that is available.",["The price is fixed, but I can include the cable free or check open-box deals.","Replace a no with a real yes."]);
+SC("p08","pers",2,"Honest Upsell","Mrs. Jacobs","😐","The Open-Minded Buyer","A cheaper item will not meet her needs. Honest advice may cost the store a sale in the short run.",55,[
+["I'll take the basic one. It's cheaper.",[
+["“Happy to. One thing worth knowing: you mentioned heavy daily use, and the basic one tends to wear out within a year. The next model costs $15 more. Want me to compare them?”",2,"“Oh. Yes, please.”","Share useful information, then let her decide."],
+["“Great choice!” (knowing it won't last)",0,"She buys it, then returns it angry in a month.","Short-term sale, long-term loss."],
+["“You really should get the better one.”",1,"“I'll decide.”","Pushy."]]],
+["I'll think about it.",[
+["“Of course. Here's a card with the comparison, so you can decide at home.”",2,"“Thank you.”","No pressure builds trust."],
+["“It might sell out.”",0,"She stiffens.","Fake urgency."],
+["“Okay, whatever.”",1,"She shrugs.","Fine but missed a chance to help."]]]
+],"Ethical selling shares honest information and lets people decide. Trust brings people back.",["The basic one tends to wear out within a year. The next model costs $15 more. Want me to compare them?","Honest and respectful."]);
+SC("p09","pers",3,"The Compliance Request","Ms. Duarte","😕","The Reluctant Follower","She needs to follow a safety recall instruction and is resisting. Persuade with reasons and choices.",40,[
+["I don't want to return the product. I like it. The recall is probably overblown.",[
+["“I get it. It's a good product. The recall is about a rare overheating risk, and I'd feel better if you were protected. Would you like a replacement or a refund?”",2,"“Replacement, I guess.”","Acknowledge the feeling, share the reason, offer a choice."],
+["“You have to return it. It's the law.”",0,"“You can't force me.”","Authority without reason breeds resistance."],
+["“It's your choice.”",1,"“Then I'll keep it.”","Respectful, but not informed."]]],
+["Do I have to do it today?",[
+["“Sooner is safer, and I can handle it in two minutes right now. Let's get it done.”",2,"“Okay.”","Makes the action easy."],
+["“No rush.”",0,"“Good, I'll wait.”","Underplays the risk."],
+["“Yes, or else.”",0,"She resists.","Threats backfire."]]]
+],"For important actions, explain why, make it easy, and offer choices.",["It's a good product. The recall is about a rare overheating risk, and I'd feel better if you were protected.","Respects the feeling and explains the reason."]);
+SC("p10","pers",4,"Talking Someone Down From a Return","Mr. Sandoval","😕","The Impulse Returner","He wants to return something he could use with a small fix. Help him decide, do not trap him.",50,[
+["This doesn't work. I'm returning it.",[
+["“I can process that. Before I do, would it help if I showed you one possible fix? It takes thirty seconds. If it doesn't work, I'll handle the return.”",2,"“Sure, try.”","Offers help without blocking the return."],
+["“It works fine. You're just using it wrong.”",0,"“Excuse me?!”","Blame."],
+["“Returns are at the front.”",1,"“Fine.”","Efficient but missed a chance to help."]]],
+["(The fix works.)",[
+["“Looks like it's working. Want to keep it, or would you still prefer to return it?”",2,"“Keep it. Thanks!”","Respects his freedom."],
+["“See? I told you it worked.”",0,"His face goes sour.","No gloating."],
+["“Now buy a case for it.”",0,"“Seriously?”","Don't pivot to a sale."]]]
+],"Offer a fix without blocking a return. Let the person choose.",["Before I process that, would it help if I showed you one possible fix?","Offers help, keeps freedom."]);
+SC("p11","pers",5,"Commitment and Consistency","Ms. Hale","🙂","The Hesitant Starter","She wants to start a healthy habit but keeps delaying. Gentle persuasion helps her take a small step.",60,[
+["I keep meaning to sign up for the program, but I never do.",[
+["“What would be the smallest first step? We could just sign up for the free intro class today.”",2,"“Okay, that doesn't sound hard.”","Small, easy first steps lead to bigger ones."],
+["“You just have to commit.”",0,"“Easy for you to say.”","Preachy."],
+["“Everyone says that.”",1,"“I guess.”","Dismissive."]]],
+["Okay, maybe I'll try the intro class.",[
+["“Great. Let's pick a day now so it's on your calendar.”",2,"“Saturday morning?”","A specific plan beats a vague intention."],
+["“Call me when you're ready.”",1,"She never calls.","Leaves it to chance."],
+["“You'll thank me later.”",0,"“Sure.”","Corny."]]]
+],"For hesitant people, shrink the step and set a specific time.",["What would be the smallest first step? We could sign up for the free intro class today.","Shrinks the commitment."]);
+SC("p12","pers",6,"Handling a Skilled Manipulator","Mr. Rourke","😏","The Smooth Talker","He is charming and strategic, and he wants an exception based on flattery and guilt.",70,[
+["You seem like the smartest person here. I bet you have the power to waive this. A good employee like you wouldn't want me stuck, would you?",[
+["Smile and stay level: “Thank you. I'd like to help. The waiver isn't something I can approve. What I can do is X, or I can bring in someone who can decide.”",2,"“Hmm. Fine. Bring them.”","Recognizes flattery, stays consistent."],
+["Feel flattered and bend the rule.",0,"He leaves happy, and you're called into the office later.","Flattery is a lever. Consistency protects you."],
+["“I know what you're doing.”",1,"“I'm just being nice!”","True, but accusatory."]]],
+["Come on. Just this once. No one has to know.",[
+["“I hear you. I treat everyone the same way, so the answer is still that I can't. I'm glad to help another way.”",2,"He shrugs and moves on.","'No one has to know' is a red flag. Hold the line."],
+["“Okay, just this once.”",0,"Compromises you and the store.","Secrecy requests signal risk."],
+["“Not a chance.”",1,"He sneers.","Right answer, harsher tone."]]]
+],"Charm and guilt are levers. Stay consistent and polite.",["I treat everyone the same way, so the answer is still that I can't. I'm glad to help another way.","Consistency is fairness."]);
+SC("p13","pers",7,"Winning Back a Lost Customer","Ms. Ashford","😒","The Departed Regular","She left your store after a bad experience. You see her again and have one chance.",30,[
+["(You notice a former regular, who has been away for months.) Oh. Hi.",[
+["Smile warmly: “It's good to see you. I'm sorry about what happened last time. If you're open to it, I'd like to make it right.”",2,"“...I appreciate you saying that.”","Own it, offer repair, respect her pace."],
+["“Where have you been? We missed your business!”",0,"“Not great service, that's where.”","Guilt does not win people back."],
+["Say nothing.",1,"She leaves.","Wasted chance."]]],
+["She is willing to listen.",[
+["“Thank you. Today I'd like to take care of whatever you need, no strings. And I'll personally follow up next week.”",2,"“Okay. I'll give it another try.”","Offers real value and a human commitment."],
+["“We have a sale this week.”",1,"“Hm.”","Sale is not repair."],
+["“You must have been upset over nothing.”",0,"She walks out.","Never relitigate."]]]
+],"To win people back, own what happened, offer real value, and respect their pace.",["I'm sorry about what happened last time. If you're open to it, I'd like to make it right.","Sincere and humble."]);
+
+/* ===== MORE BOUNDARIES ===== */
+SC("b07","bound",1,"The Expired Coupon","Mr. Keller","😤","The Coupon Lawyer","He insists an expired coupon is valid. Hold the line fairly.",30,[
+["This coupon works. The date is only a technicality.",[
+["“I understand why you'd want to use it. It expired on the 12th, and I can't override that. What I can do is check for a current offer that might save you something similar.”",2,"“Okay, what do you have?”","Clear limit plus real alternative."],
+["“Rules are rules.”",0,"“Unbelievable.”","Flat."],
+["“Fine, I'll take it just this time.”",0,"Later, he brings five more expired coupons.","Bending sets a precedent."]]],
+["Your competitor honors expired coupons!",[
+["“That's good to hear. Our system doesn't allow it, and I can't change that. Here's the best I can do.”",2,"He sighs, takes the alternative.","Neutral, consistent."],
+["“Then shop there.”",0,"“Maybe I will.”","Dismissive."],
+["“No they don't.”",0,"“Yes they do!”","Arguing facts you cannot verify."]]]
+],"Hold a rule consistently and give the best available alternative.",["It expired on the 12th, and I can't override that. Here's what I can do.","Fair and consistent."]);
+SC("b08","bound",2,"The Over-Talker Boundary","Ms. Beaumont","🗣️","The Time Taker","She needs a long conversation for a simple purchase, and a line is forming.",55,[
+["...and my sister's cat also had this problem, and the vet said...",[
+["Warmly interrupt: “That sounds like quite a story. I'd love to hear more, but I can see a line forming. Is there something I can help you find?”",2,"“Oh sorry, yes, just batteries.”","Warm interruption with a concrete redirect."],
+["Let her continue.",1,"The line grumbles.","Kind to her, unkind to the line."],
+["“Ma'am, I don't have time for this.”",0,"She looks hurt and leaves.","Harsh."]]],
+["Oh, I'm sorry, I do ramble.",[
+["“Not at all. Thanks for understanding. Here you go.”",2,"She smiles.","Gracious."],
+["“Yeah, a bit.”",0,"She winces.","Honest, but unkind."],
+["“It's fine.”",1,"She nods.","Flat."]]]
+],"You can be warm and still manage time. Interrupt kindly and redirect.",["I'd love to hear more, but I can see a line forming. Is there something I can help you find?","Warm and efficient."]);
+SC("b09","bound",3,"The Unreasonable Deadline","Mr. Hawthorne","😠","The Urgent Demander","He demands a same-day repair that cannot be done. Say no and give real options.",25,[
+["I need this fixed by tonight. I don't care how.",[
+["“I wish I could promise tonight. The earliest our team can finish is tomorrow noon. I can give you a loaner, or I can expedite for tomorrow morning if you'd like.”",2,"“A loaner works.”","Honest limits plus real options."],
+["“Sure, I'll make it happen.” (you can't)",0,"Tonight passes, and he is furious.","False promise."],
+["“That's impossible.”",0,"“Everything is impossible with you people.”","Absolute no."]]],
+["Then I want to speak to someone who can do it.",[
+["“I'll get my manager. I'll let her know that tomorrow noon is the earliest and that you need a loaner.”",2,"The manager confirms the plan.","No false hope, and a clean handoff."],
+["“No one can.”",0,"“Seriously?”","Blunt."],
+["“I'll try.”",1,"“Try?”","Weak."]]]
+],"Never promise what cannot be done. Be honest about the earliest and best.",["The earliest we can finish is tomorrow noon. I can give you a loaner or expedite for morning.","Honest and practical."]);
+SC("b10","bound",4,"The Guest Who Wants an Exception","Ms. Lombardi","😕","The Sympathetic Exception","Her story is sad and the rule is clear. Compassion and policy must coexist.",50,[
+["I know the return window closed, but my husband was in the hospital. Please.",[
+["“I'm so sorry about your husband. The window is firm in the system. I can't override it, but I'll ask my manager to review, and I'll tell you the answer today.”",2,"“Thank you for trying.”","Compassion, honesty, and a concrete next step."],
+["“I can't do anything.”",0,"She looks defeated.","No empathy, no path."],
+["“Sure, I'll just do it.” (outside your authority)",0,"It is flagged later and you are corrected.","Violates authority."]]],
+["(The manager approves a one-time exception.)",[
+["Share it gently: “We were able to make an exception this time. I'm glad.”",2,"She tears up. “Thank you.”","Warm and brief."],
+["“Next time be on time.”",0,"She winces.","Scolding."],
+["Say nothing and process it.",1,"She is confused.","Share the outcome."]]]
+],"Compassion and policy can coexist: escalate for review, and be honest about the process.",["I can't override it, but I'll ask my manager to review, and I'll tell you the answer today.","Honest and caring."]);
+SC("b11","bound",5,"Setting Limits on Rudeness (Repeat Offender)","Mr. Garvey","😡","The Repeat Offender","He is abusive every week. Set a clear, consistent boundary with your team.",15,[
+["(He starts cursing and calling you names again.)",[
+["Say calmly: “I'll help you, but not while you're speaking to me like this. If it continues, I'll have to end this conversation.”",2,"He mutters but lowers the volume.","Clear warning plus consequence."],
+["Ignore it and keep helping.",0,"It continues.","Silence reads as permission."],
+["Curse back.",0,"The whole line sees it.","Never."]]],
+["(He keeps going after your warning.)",[
+["Follow through: “I'm ending this conversation now. Please come back when we can talk respectfully, or I can bring a manager.” Then report it.",2,"He leaves, annoyed. Your manager notes it.","Follow-through gives the boundary meaning."],
+["Warn him again and again.",1,"He keeps escalating.","Repeated warnings with no action teach him nothing."],
+["Hand him a refund to make him go.",0,"He learns rudeness works.","Rewards abuse."]]]
+],"A boundary needs a warning, a consequence, and follow-through.",["I'll help you, but not while you're speaking to me like this. If it continues, I'll end this conversation.","Boundary plus consequence."]);
+SC("b12","bound",6,"Saying No to Your Own Manager","You","🤝","The Internal Boundary","A manager asks you to give a false promise to a customer. Boundaries apply upward too.",45,[
+["(Your manager says:) Just tell her the part will arrive Friday. We'll figure it out later.",[
+["Respectfully: “I'm not comfortable promising Friday if we don't know. Can I tell her we'll confirm by Thursday and offer a loaner?”",2,"“Fair. Do that.”","Honest, solution-oriented pushback."],
+["Say Friday as told.",0,"Friday passes. The customer is furious and blames you.","Unreliable promises damage trust, and your name is on it."],
+["“No. That's dishonest.”",1,"Your manager bristles.","Right principle, rough delivery."]]],
+["The manager says: 'I really need you to just do it.'",[
+["Calmly: “I understand the pressure. I'll gladly offer the alternative, but I can't promise something I can't back. Is that okay?”",2,"The manager relents.","Keeps integrity without defiance."],
+["Give in.",0,"You lose your self-respect and the customer's trust.","Compliance without ethics."],
+["Walk off.",0,"You create conflict.","Not constructive."]]]
+],"Boundaries apply to your own team too. Offer an honest alternative.",["I'm not comfortable promising Friday. Can I tell her we'll confirm by Thursday and offer a loaner?","Honest, constructive."]);
+SC("b13","bound",7,"The Policy Gap","Mr. Winthrop","🤔","The Edge Case","The rules do not cover his situation. Use judgment, document it, and be fair.",50,[
+["My situation isn't in your policy. What are you going to do?",[
+["“Good question. I'll think it through with you, and I'll ask a lead to confirm so it's handled fairly.”",2,"“Fair enough.”","Honest about ambiguity and leans on guidance."],
+["“If it's not in the policy, it's a no.”",0,"“That's not reasonable.”","Rigid."],
+["“Sure, do whatever.”",0,"Inconsistent handling creates problems.","Too loose."]]],
+["The lead approves a reasonable solution.",[
+["Document it: “Customer X, situation Y, solution Z, approved by W.” Tell the customer clearly.",2,"He appreciates the clarity.","Documenting edge cases creates fairness and training material."],
+["Skip documentation.",1,"The same situation arises later with different answers.","Inconsistency."],
+["Tell no one.",0,"The next employee has no guidance.","Missed learning."]]]
+],"For gaps in policy, use judgment, get approval, and document for consistency.",["I'll think it through with you, and I'll ask a lead to confirm so it's handled fairly.","Transparent and fair."]);
+/* ===== MORE READING PEOPLE ===== */
+SC("r07","read",1,"Sarcasm or Sincerity?","Ms. Tate","🙃","The Ambiguous Tone","Her words say thanks and her tone says anger. Read the whole signal.",40,[
+["Oh sure, thanks a LOT. That was super helpful.",[
+["Take it as real and ask: “It sounds like that wasn't helpful at all. What did I miss?”",2,"“You didn't answer my actual question.”","Treating sarcasm as honest feedback gets the truth."],
+["“You're welcome!”",0,"She glares.","Missing the tone."],
+["“Was that sarcasm?”",1,"“What do you think?”","Fair, but may feel snarky."]]],
+["I asked about the warranty and you talked about shipping.",[
+["“Thank you for telling me. Let me answer the warranty question now.”",2,"“Finally. Thank you.”","Corrects course directly."],
+["“I thought you meant shipping.”",1,"“I didn't.”","Explains, not fixes."],
+["“Can you ask it again?”",0,"“Forget it.”","Puts it back on her."]]]
+],"When tone and words disagree, trust the tone and ask a gentle question.",["It sounds like that wasn't helpful at all. What did I miss?","Takes sarcasm as honest feedback."]);
+SC("r08","read",2,"The Silent Customer","Mr. Odom","😶","The Non-Responder","He answers in grunts and avoids eye contact. Decode without assuming.",50,[
+["(He says almost nothing, shoulders hunched.)",[
+["Gently: “Take your time. I'm here when you're ready. Can I ask one quick question about what you need?”",2,"“Uh, a phone charger.”","Low pressure and one easy question open people up."],
+["“Speak up, I can't help you if you don't talk.”",0,"He shrinks and leaves.","Pressure silences."],
+["Guess: “You must be looking for batteries.”",1,"“No.”","Guessing may miss."]]],
+["He picks up the wrong charger.",[
+["“That one fits older phones. What kind of phone do you have?”",2,"He shows you.","Helpful and non-judgmental."],
+["“That's the wrong one.”",0,"He puts it down embarrassed.","Blunt."],
+["Say nothing.",1,"He buys the wrong one.","Help gently."]]]
+],"For quiet people, use low-pressure, specific, easy questions.",["Take your time. I'm here when you're ready. Can I ask one quick question about what you need?","Low pressure."]);
+SC("r09","read",3,"The Tired Parent vs The Rude Parent","Mr. Chavez","😤","The Misread","You almost judged a stressed father as rude. Read the situation before reacting.",25,[
+["(He snaps at you, then takes a shaky breath.) Sorry. I haven't slept in two days. New baby.",[
+["“Congratulations, and no apology needed. Let's get you through quickly.”",2,"He smiles, exhausted. “Thank you.”","Reading the context turned irritation into kindness."],
+["“It's no excuse to be rude.”",0,"He flushes.","Judgment."],
+["“Okay.”",1,"He nods.","Missed a chance to connect."]]],
+["He fumbles with his wallet.",[
+["“Take your time.”",2,"He mutters thanks.","Gives patience."],
+["“Come on, people are waiting.”",0,"He rushes and drops cards.","Pressure."],
+["Say nothing but sigh.",0,"He notices.","Body language speaks."]]]
+],"Before you judge rudeness, consider the context. Sleep, stress, and fear change behavior.",["Congratulations, and no apology needed. Let's get you through quickly.","Context turns friction into kindness."]);
+SC("r10","read",4,"The Fraud Return Pattern","Ms. Vance","😌","The Pattern Spotter","You notice a pattern of returns without receipts across weeks. Respond with process, not accusation.",60,[
+["(She returns another expensive item without a receipt.)",[
+["Stay neutral: “Thanks. I need to verify this one. Can I see your ID? Our system tracks returns to keep things fair.”",2,"She hesitates, then complies or leaves.","Process, not accusation. Notice the pattern, and report it."],
+["“You've done this before.”",0,"“Are you accusing me?!”","Accusation."],
+["Process it without checking.",0,"Fraud continues.","Ignoring patterns."]]],
+["She gets defensive.",[
+["“I understand. It's a standard check. Let me bring a manager so you can see the process.”",2,"She leaves without the return, or the manager handles it.","Calm escalation."],
+["“Fine, take it.”",0,"You've enabled it.","Gave in."],
+["“I'm calling security.”",1,"Possibly too heavy.","Not needed yet."]]]
+],"Patterns matter. Use neutral process, document, and escalate rather than accuse.",["Thanks. I need to verify this one. Our system tracks returns to keep things fair.","Neutral and process-based."]);
+SC("r11","read",5,"Elderly Customer Confusion","Mr. Peabody","😟","The Overwhelmed Senior","He is confused by new technology and embarrassed. Read the signs and respond with respect.",50,[
+["I don't understand these new machines. I'm too old for this.",[
+["“You're not too old at all. These machines confuse a lot of people. I'll show you step by step, and you can do it yourself.”",2,"He smiles. “All right.”","Normalizes and empowers."],
+["“It's easy. Just press the button.”",0,"He feels worse.","Minimizes."],
+["Do it for him quickly.",1,"He's grateful but not learning.","Fine once, but empower when possible."]]],
+["(He tries and gets it.) Well, how about that.",[
+["“You did it! Nice work.”",2,"He beams.","Genuine praise."],
+["“See? Easy.”",0,"He frowns.","Condescending."],
+["“Good. Next.”",1,"He shrugs.","Missed warmth."]]]
+],"Respect plus patience plus self-direction helps people learn without shame.",["You're not too old at all. I'll show you step by step, and you can do it yourself.","Empowers and normalizes."]);
+SC("r12","read",6,"The Test Customer","Ms. Everhart","🕵️","The Mystery Shopper","You suspect a mystery shopper. The best response is to treat everyone like one.",55,[
+["(A customer is taking notes and asks a series of odd questions.)",[
+["Treat her as you would anyone: warm, accurate, and honest about what you know.",2,"She later gives a glowing report.","Consistency is the answer. Behave the same for everyone."],
+["Act extra cheery and fake.",0,"It feels off.","Performing."],
+["Stop and ask: “Are you a secret shopper?”",0,"Awkward.","Never ask."]]],
+["She asks about a policy you're unsure of.",[
+["“I'm not sure. Let me check and get you the right answer.”",2,"She notes your honesty.","Honesty beats guessing."],
+["Guess confidently.",0,"Wrong info.","Never guess."],
+["“That's not my department.”",1,"Missed help.","Avoids ownership."]]]
+],"Treat every customer as if they could be a secret shopper. Consistency is credibility.",["I'm not sure. Let me check and get you the right answer.","Honesty over guessing."]);
+SC("r13","read",7,"Reading a Whole Room","The Lobby","🏟️","The Crowd Read","You must read a crowded, tense room and decide where to focus first.",35,[
+["(Five people are waiting: one tapping a foot, one crying quietly, one on the phone, one with a child, one calmly reading.)",[
+["Scan, prioritize, and speak: “I see all of you. Ma'am with the child, I'll take you first. Sir tapping your foot, give me two minutes. Ma'am, I'll check on you in a moment.”",2,"Tension eases.","Reading urgency and distress, and acknowledging everyone."],
+["Serve the loudest first.",0,"Others stew.","Noise is not need."],
+["Serve in order and say nothing.",1,"Some wait in silence, anxious.","Fair, but needs communication."]]],
+["The quiet crying person is next.",[
+["Approach softly: “Take your time. Can I help you in a quieter spot?”",2,"She nods, grateful.","Reading distress and offering privacy."],
+["“Next!”",0,"She flinches.","Cold."],
+["Skip her.",0,"She waits longer.","Missed need."]]]
+],"Read urgency, distress, and need. Acknowledge everyone and prioritize with care.",["I see all of you. I'll take you first, and I'll check on the rest in a moment.","Acknowledgment plus triage."]);
+/* ===== MORE SAFETY ===== */
+SC("s07","safe",1,"The Quiet Concern","Mr. Ellery","😟","The Worrying Behavior","A customer seems disoriented and may need help beyond service. Know when to get support.",45,[
+["(He is confused, can't recall why he's here, and is getting agitated.)",[
+["Speak gently, keep distance, and get help: “Let's find someone who can help you. Is there someone I can call for you?” Alert a manager.",2,"A manager helps him contact his family.","Safety and dignity. Do not diagnose, just support and escalate."],
+["“Sir, you're blocking the aisle.”",0,"He becomes more upset.","Misreads the situation."],
+["Ignore and move on.",0,"He wanders, still confused.","Leaves a vulnerable person alone."]]],
+["His family arrives.",[
+["Brief them kindly and factually: “He seemed a bit confused, and he's been waiting here about ten minutes. He's safe.”",2,"They thank you.","Calm and factual."],
+["“He's clearly not well.”",0,"They bristle.","Judgment."],
+["Say nothing.",1,"They leave unsure.","Share facts."]]]
+],"Some situations need support, not service. Stay gentle, keep distance, and get help.",["Let's find someone who can help you. Is there someone I can call for you?","Gentle and supportive."]);
+SC("s08","safe",2,"The Aggressive Phone Caller","Mr. Boone","📞","The Phone Aggressor","He is threatening on the phone. You may end the call after warning.",5,[
+["(He swears and says he will 'find you'.)",[
+["Calmly: “I want to help you, but I can't continue if the language gets threatening. If it continues, I'll end the call.”",2,"He pauses, then continues to threaten.","Warn first."],
+["Argue back.",0,"The call escalates.","No."],
+["Hang up without warning.",1,"He calls back angrier.","Sometimes warranted, but warn first when safe."]]],
+["He threatens again.",[
+["“I'm ending this call now. I'm documenting this and notifying my supervisor.” Then do so.",2,"You report it and your manager follows up.","Follow through and document."],
+["Stay on the line to calm him.",0,"It gets worse.","You are not obligated to absorb threats."],
+["Hang up and tell no one.",0,"No record.","Report."]]]
+],"On calls, warn once, end the call if threats continue, and report it.",["I can't continue if the language gets threatening. If it continues, I'll end the call.","Warning plus consequence."]);
+SC("s09","safe",3,"Theft and Safety Balance","Store Floor","🛒","The Suspected Shoplifter","You suspect theft, but your job is not to chase or confront. Follow safety rules.",50,[
+["(You notice someone putting items in a bag without paying.)",[
+["Do not confront. Note details and alert security or a manager discreetly.",2,"Security handles it safely.","Your safety and the store's policy come first."],
+["Confront them loudly.",0,"They bolt or become aggressive.","Dangerous."],
+["Follow them out to the parking lot.",0,"Unsafe and against policy.","Never chase."]]],
+["A customer nearby asks, 'Are you going to do something?'",[
+["Calmly: “Thanks for letting me know. Our team is handling it.”",2,"The customer nods.","Calm and non-committal."],
+["“Not my job.”",0,"The customer sighs.","Dismissive."],
+["Describe everything in detail.",1,"You overshare.","Keep it brief."]]]
+],"Do not confront or chase. Observe, note details, and alert security.",["Thanks for letting me know. Our team is handling it.","Neutral and calm."]);
+SC("s10","safe",4,"Accident on the Floor","Aisle 7","⚠️","The Injury Event","A customer slips and is hurt. Quick, calm, correct steps matter.",40,[
+["(A customer falls, holds their ankle, and says it hurts.)",[
+["Stay calm, ask if they're okay, do not move them, call a manager and, if needed, emergency services.",2,"Help arrives promptly.","Safety first."],
+["Help them up quickly.",0,"May worsen the injury.","Do not move an injured person."],
+["Walk away to get paper towels.",1,"They're alone.","Stay with them."]]],
+["Afterward, you must write an incident report.",[
+["Write date, time, location, what happened, who responded, and witnesses. No opinions.",2,"A clean record.","Facts."],
+["Write 'The floor was wet, our fault.'",0,"Legal trouble.","Do not assign fault."],
+["Skip the report.",0,"Serious issue.","Always report."]]]
+],"For injuries, keep the person still, call for help, stay with them, and document facts.",["Please stay still. I'm getting help right now, and I'll stay with you.","Calm and supportive."]);
+SC("s11","safe",5,"The Stalker Customer","Ms. Quinn","😰","The Unwanted Attention","A customer keeps showing up for you personally and makes you uncomfortable. Report it.",50,[
+["(He waits for your shift, comments on your appearance, and asks where you live.)",[
+["Say clearly: “I can help with store questions only. Please don't ask about my personal life.” Then tell your manager.",2,"Management adds support and tracks it.","Clear boundary, then escalate."],
+["Giggle it off.",0,"It escalates.","Mixed signals."],
+["Tell no one.",0,"No protection.","Report it."]]],
+["He appears again.",[
+["Do not engage. Alert a manager or security. Write down the dates, times, and what was said.",2,"Security addresses it.","Documentation protects you."],
+["Confront him alone.",0,"Risky.","Don't."],
+["Quit.",1,"You lose your job without a fix.","Report first."]]]
+],"Unwanted personal attention is a safety issue. State a clear boundary, report, and document.",["I can help with store questions only. Please don't ask about my personal life.","Clear and direct."]);
+SC("s12","safe",6,"Lockdown Drill Thinking","Whole Store","🚨","The Emergency","A severe weather alert or emergency requires calm instructions for a crowd.",20,[
+["(An alert sounds. Customers look confused and scared.)",[
+["Use a clear, calm voice: “Everyone, please move to the back of the store, away from windows. Staff will guide you.” Follow your store's emergency plan.",2,"People follow instructions.","Clear, short, directive."],
+["Panic and shout.",0,"The crowd panics.","Never."],
+["Wait for someone else to act.",1,"Delay creates confusion.","Know the plan."]]],
+["A customer insists on leaving.",[
+["“I understand. For your safety, please wait with us. We'll update you as soon as it's safe.”",2,"They agree.","Respectful and firm."],
+["“Fine, go.”",1,"Risky.","Gives up."],
+["Physically block them.",0,"Unsafe and unwise.","No touching."]]]
+],"In emergencies, use short, calm, clear instructions and follow your plan.",["Please move to the back of the store, away from windows. Staff will guide you.","Short and clear."]);
+SC("s13","safe",7,"After the Storm: Debrief","Team Room","🧠","The Recovery","After a very hard day, you help your team debrief and recover.",30,[
+["(Your team is shaken after an abusive incident.)",[
+["Hold a short debrief: facts, what worked, what to change, and check on how people are feeling. Offer breaks and resources.",2,"The team feels supported.","Recovery is a leadership skill."],
+["Tell everyone to shake it off.",0,"Resentment grows.","Dismisses real stress."],
+["Never discuss it.",1,"People carry it alone.","Silence helps nobody."]]],
+["A team member says they are struggling.",[
+["Listen, thank them for telling you, and point to support: “I'm glad you said something. Let's talk about what would help, and about the resources available.”",2,"They feel less alone.","Support and follow-up."],
+["“We all have bad days.”",0,"They shut down.","Minimizing."],
+["“You need to toughen up.”",0,"They leave the room.","Harmful."]]]
+],"Recovery is part of the job. Debrief, support, and follow up.",["I'm glad you said something. Let's talk about what would help.","Supportive and practical."]);
+
+const $=s=>document.querySelector(s);
+const app=$('#app'),nav=$('#nav');
+let S;
+try{S=JSON.parse(localStorage.getItem('csg2')||'null')}catch(e){S=null}
+if(!S)S={xp:0,done:{},read:{},cards:{},streak:0,last:'',best:0,played:0};
+function save(){try{localStorage.setItem('csg2',JSON.stringify(S))}catch(e){}}
+function rankIdx(){let r=0;RANKS.forEach((x,i)=>{if(S.xp>=x[0])r=i});return r}
+function shuf(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function today(){return new Date().toISOString().slice(0,10)}
+function bump(){const t=today();if(S.last!==t){const y=new Date(Date.now()-864e5).toISOString().slice(0,10);S.streak=(S.last===y)?S.streak+1:1;S.last=t;save()}}
+let tab='home';
+function setTab(t){tab=t;render()}
+function renderNav(){const items=[['home','🏠','Home'],['career','📈','Career'],['lib','📚','Library'],['rush','🔥','Rush'],['book','📒','Playbook']];
+nav.innerHTML=items.map(i=>`<button class="${tab===i[0]?'on':''}" onclick="setTab('${i[0]}')"><b>${i[1]}</b>${i[2]}</button>`).join('')}
+function head(){const r=rankIdx(),nx=RANKS[r+1],cur=RANKS[r][0];const pct=nx?Math.min(100,(S.xp-cur)/(nx[0]-cur)*100):100;
+return `<div class="top"><span>🔥 Streak ${S.streak}</span><span>${S.xp} XP</span></div><h1>The Customer Is Always Something</h1><div class="card"><div class="top"><b style="color:var(--tx)">${RANKS[r][1]}</b><span>${nx?('Next: '+nx[1]+' at '+nx[0]):'Max rank'}</span></div><div class="bar"><i style="width:${pct}%;background:linear-gradient(90deg,#ffc220,#5db4ff)"></i></div></div>`}
+function stars(n){return '★'.repeat(n)+'☆'.repeat(3-n)}
+function render(){renderNav();window.scrollTo(0,0);
+if(tab==='home')home();else if(tab==='career')career();else if(tab==='lib')lib();else if(tab==='rush')rushMenu();else book()}
+function home(){bump();const tot=DATA.scen.length,dn=Object.keys(S.done).length,rd=Object.keys(S.read).length;
+const next=DATA.scen.find(s=>!S.done[s.id]&&s.r<=rankIdx());
+app.innerHTML=head()+`<div class="card glow"><p>Climb from <b>Trainee</b> to <b>Customer Service Legend</b>. Study lessons, then face simulated customers. Every choice teaches something real.</p>
+<p class="small">Encounters: ${dn}/${tot} · Lessons: ${rd}/${DATA.lessons.length} · Phrase cards: ${Object.keys(S.cards).length}/${DATA.scen.length}</p></div>
+${next?`<button class="btn pri" onclick="play('${next.id}')">▶ Next encounter: ${next.t}</button>`:''}
+<button class="btn" onclick="setTab('rush')">🔥 Daily Rush: 5 customers back to back</button>
+<button class="btn" onclick="setTab('lib')">📚 Study a lesson (+XP)</button>
+<div class="card"><h3>How a round works</h3><p class="small">A customer walks up with a <b>Mood</b> bar (how calm they are) and a <b>Rapport</b> bar (how much they trust you). You pick how to respond. After each choice you see how they react and why. Earn up to 3 stars per encounter and unlock a Phrase Card for your Playbook.</p></div>
+<button class="btn sm" onclick="if(confirm('Erase all progress?')){localStorage.removeItem('csg2');location.reload()}">Reset progress</button>`}
+function career(){let h=head();BR.forEach(b=>{const list=DATA.scen.filter(s=>s.b===b.id);const dn=list.filter(s=>S.done[s.id]).length;
+h+=`<div class="card"><h2>${b.e} ${b.n}</h2><p class="small">${b.d}</p><p class="small">${dn}/${list.length} complete</p>`;
+list.forEach(s=>{const lk=s.r>rankIdx();h+=`<button class="btn ${lk?'lock':''}" ${lk?'disabled':''} onclick="play('${s.id}')"><span>${s.e} <b>${s.t}</b></span><br><span class="small">${lk?('🔒 Needs '+RANKS[s.r][1]):(S.done[s.id]!==undefined?stars(S.done[s.id]):'New')+' · '+s.a}</span></button>`});
+h+='</div>'});app.innerHTML=h}
+function lib(){let h=head()+'<h2>📚 Library</h2><p class="small">Read lessons to earn XP. Each branch has several.</p>';
+BR.forEach(b=>{const ls=DATA.lessons.filter(l=>l.b===b.id);h+=`<div class="card"><h3>${b.e} ${b.n}</h3>`;
+ls.forEach(l=>{h+=`<button class="btn" onclick="lesson('${l.id}')">${S.read[l.id]?'✅':'📖'} ${l.t}</button>`});h+='</div>'});app.innerHTML=h}
+function lesson(id){const l=DATA.lessons.find(x=>x.id===id);const first=!S.read[id];if(first){S.read[id]=1;S.xp+=8;save()}
+const b=BR.find(x=>x.id===l.b);
+app.innerHTML=`<button class="btn sm" onclick="setTab('lib')">← Library</button><div class="card glow pop"><span class="tag">${b.e} ${b.n}</span><h2>${l.t}</h2>${l.body}${first?'<p class="small">+8 XP</p>':''}</div>
+<button class="btn" onclick="setTab('lib')">Done</button>`;renderNav();window.scrollTo(0,0)}
+function book(){let h=head()+'<h2>📒 Your Playbook</h2><p class="small">Every phrase card you unlock. This is your toolkit, and talking points for interviews.</p>';
+BR.forEach(b=>{const cs=DATA.scen.filter(s=>s.b===b.id&&S.cards[s.id]);h+=`<div class="card"><h3>${b.e} ${b.n} (${cs.length}/${DATA.scen.filter(s=>s.b===b.id).length})</h3>`;
+if(!cs.length)h+='<p class="small">Nothing unlocked yet.</p>';cs.forEach(s=>{h+=`<div class="coach"><b>“${s.c[0]}”</b><br><span class="small">${s.c[1]}</span></div>`});h+='</div>'});
+const sk=BR.map(b=>{const l=DATA.scen.filter(s=>s.b===b.id),d=l.filter(s=>S.done[s.id]!==undefined);const st=d.reduce((a,s)=>a+S.done[s.id],0);return `<div class="row" style="margin:6px 0"><span class="small">${b.e} ${b.n}</span><div class="bar"><i style="width:${l.length?st/(l.length*3)*100:0}%;background:var(--cy)"></i></div></div>`}).join('');
+h+=`<div class="card"><h3>Skill mastery</h3>${sk}</div>`;app.innerHTML=h}
+/* ---------- play ---------- */
+let G=null;
+function play(id,ctx){const s=DATA.scen.find(x=>x.id===id);G={s,i:0,mood:s.m,rap:20,score:0,max:0,ctx:ctx||null,opts:null,done:false};step()}
+function bars(){return `<div class="row"><span class="small">😡 Mood</span><div class="bar"><i style="width:${G.mood}%;background:linear-gradient(90deg,var(--bad),var(--warn),var(--good))"></i></div></div>
+<div class="row" style="margin-top:6px"><span class="small">🤝 Rapport</span><div class="bar"><i style="width:${G.rap}%;background:linear-gradient(90deg,#ffc220,#5db4ff)"></i></div></div>`}
+function face(){return G.mood<25?'😡':G.mood<50?'😠':G.mood<75?'😐':'🙂'}
+function step(){const s=G.s,st=s.s[G.i];G.opts=shuf(st[1]);
+app.innerHTML=`<div class="top"><button class="btn sm" onclick="quit()">✕ Leave</button><span>Step ${G.i+1}/${s.s.length}${G.ctx?' · Rush '+(G.ctx.n+1)+'/'+G.ctx.list.length+' · ❤️'+G.ctx.hearts:''}</span></div>
+<div class="card"><span class="tag">${s.a}</span><div class="cust" style="margin-top:8px"><div class="av">${G.i===0?s.e:face()}</div><div class="bubble"><b>${s.n}</b><br>${st[0]}</div></div><div style="margin-top:12px">${bars()}</div></div>
+<p class="small">How do you respond?</p>`+G.opts.map((o,k)=>`<button class="btn" onclick="pick(${k})">${o[0]}</button>`).join('');renderNav();window.scrollTo(0,0)}
+function pick(k){if(G.done)return;const o=G.opts[k],q=o[1];G.score+=q;G.max+=2;
+G.mood=Math.max(0,Math.min(100,G.mood+(q===2?26:q===1?9:-22)));G.rap=Math.max(0,Math.min(100,G.rap+(q===2?24:q===1?7:-15)));
+const last=G.i===G.s.s.length-1;const cls=q===2?'good':q===1?'ok':'bad';
+const lab=q===2?'✅ Strong':q===1?'⚠️ Okay, but...':'❌ That backfires';
+const best=G.opts.find(x=>x[1]===2);
+app.innerHTML=`<div class="card"><div class="cust"><div class="av ${q===0?'shake':''}">${face()}</div><div class="bubble"><b>${G.s.n}</b><br>${o[2]}</div></div><div style="margin-top:12px">${bars()}</div></div>
+<button class="btn ${cls}" disabled>You: ${o[0]}</button>
+<div class="coach"><b>${lab}</b><br>${o[3]}</div>
+${q<2?`<div class="coach"><b>Stronger move:</b> ${best[0]}</div>`:''}
+<button class="btn pri" onclick="${last?'finish()':'G.i++;step()'}">${last?'See result':'Continue'}</button>`;window.scrollTo(0,0)}
+function finish(){const s=G.s,r=G.score/G.max;const n=r>=.85?3:r>=.55?2:r>=.3?1:0;G.done=true;
+const prev=S.done[s.id];let gain=0;if(prev===undefined){gain=12+n*10}else if(n>prev){gain=(n-prev)*10}
+S.xp+=gain;if(prev===undefined||n>prev)S.done[s.id]=n;
+const newcard=n>=2&&!S.cards[s.id];if(n>=2)S.cards[s.id]=1;S.played++;save();
+if(G.ctx){G.ctx.stars+=n;if(n<2)G.ctx.hearts--;}
+const out=['They leave frustrated and may write a complaint.','They leave a little calmer, but the real issue is not solved.','They leave satisfied, and a bit relieved.','They thank you by name and say they will come back.'][n];
+app.innerHTML=`<div class="card glow pop" style="text-align:center"><div class="stars">${stars(n)}</div><h2>${['Rough shift','Getting there','Solid save','Perfect Save!'][n]}</h2><p>${out}</p><p class="small">+${gain} XP</p></div>
+<div class="card"><h3>The real problem was</h3><p>${s.h}</p><h3>Lesson</h3><p>${s.l}</p></div>
+${newcard?`<div class="card glow pop"><h3>🃏 New Phrase Card</h3><p><b>“${s.c[0]}”</b></p><p class="small">${s.c[1]}</p></div>`:''}
+${G.ctx?`<button class="btn pri" onclick="rushNext()">${G.ctx.hearts<=0||G.ctx.n>=G.ctx.list.length-1?'Finish shift':'Next customer'}</button>`:`<button class="btn pri" onclick="play('${s.id}')">↻ Try again</button><button class="btn" onclick="setTab('career')">Back to Career</button>`}`;window.scrollTo(0,0)}
+function quit(){if(confirm('Leave this encounter?')){G.ctx?rushMenu():setTab('career')}}
+/* ---------- rush ---------- */
+function rushMenu(){tab='rush';renderNav();const un=DATA.scen.filter(s=>s.r<=rankIdx());
+app.innerHTML=head()+`<h2>🔥 Rush Shifts</h2><div class="card"><p>Back-to-back customers with 3 hearts. Anything under 2 stars costs a heart. Best score: <b>${S.best}</b> ★</p></div>
+<button class="btn pri" onclick="startRush(5,'Daily Rush')">Daily Rush (5 customers)</button>
+<button class="btn" onclick="startRush(10,'Holiday Rush')">🎄 Holiday Rush (10 customers)</button>
+<button class="btn" onclick="startRush(15,'Black Friday')">🛍️ Black Friday (15 customers, chaos)</button>
+<p class="small">${un.length} scenarios unlocked at your rank. Earn XP to unlock more.</p>`}
+let R=null;
+function startRush(n,name){const un=DATA.scen.filter(s=>s.r<=rankIdx());if(un.length<2){alert('Unlock more first');return}
+const list=shuf(un).slice(0,Math.min(n,un.length));R={list,n:0,hearts:3,stars:0,name};play(list[0].id,R)}
+function rushNext(){if(R.hearts<=0||R.n>=R.list.length-1){const win=R.hearts>0;if(R.stars>S.best){S.best=R.stars;save()}
+const bonus=win?25:5;S.xp+=bonus;save();
+app.innerHTML=head()+`<div class="card glow pop" style="text-align:center"><h2>${R.name} ${win?'complete!':'over'}</h2><div class="stars">${R.stars} ★</div><p>${win?'You survived the whole shift.':'You ran out of hearts.'}</p><p class="small">+${bonus} bonus XP</p></div><button class="btn pri" onclick="rushMenu()">Back</button>`;return}
+R.n++;play(R.list[R.n].id,R)}
+render();
+</script>
+</body>
+</html>
